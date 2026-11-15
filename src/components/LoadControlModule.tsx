@@ -316,6 +316,7 @@ export interface LdmFormData {
   status: string;
   mail: string;
   counterNoshow: string;
+  noshowPnr: string;
   gateNoShow: string;
   selfOffload: string;
   refused: string;
@@ -407,6 +408,7 @@ const INITIAL_LDM_DATA: LdmFormData = {
   status: '',
   mail: '',
   counterNoshow: '',
+  noshowPnr: '',
   gateNoShow: '',
   selfOffload: '',
   refused: '',
@@ -630,6 +632,7 @@ export function reconstructLdmFormDataFromStoredReport(r: StoredFlightReport): L
     status: ldm.status || (r as any).status || '',
     mail: ldm.mail || r.mail || '',
     counterNoshow: ldm.counterNoshow || r.counterNoshow || '',
+    noshowPnr: ldm.noshowPnr || (r.noshowPnr === 'NIL' ? '' : (r.noshowPnr || '')),
     gateNoShow: ldm.gateNoShow || r.gateNoShow || '',
     selfOffload: ldm.selfOffload || r.selfOffload || '',
     refused: ldm.refused || (r as any).refused || '',
@@ -661,6 +664,15 @@ export function buildDepartureMessage(d: LdmFormData, officerUser: UserInfo): st
   else if (['HSSXA', 'SXA'].includes(cleanRawReg)) finalAcRegDisplay = 'HS-SXA';
 
   const userStn = (officerUser.stationName || 'CGP').trim().toUpperCase();
+
+  const noshowPnrVal = (d.noshowPnr || '').trim().toUpperCase();
+  const hasNoshowPnr = Boolean(
+    noshowPnrVal && noshowPnrVal !== 'NIL' && noshowPnrVal !== 'N/A' && !/^0+$/.test(noshowPnrVal)
+  );
+  const remarksLines: string[] = [];
+  if (d.remarks && d.remarks.trim()) remarksLines.push(d.remarks.trim().toUpperCase());
+  if (hasNoshowPnr) remarksLines.push(`COUNTER NOSHOW PNR: ${noshowPnrVal}`);
+  const remarksBlock = remarksLines.length > 0 ? remarksLines.join('\n') : 'NIL';
 
   return `FLIGHT DEPARTURE MESSAGE
 --------------------------------------
@@ -716,7 +728,7 @@ LOAD CONTROLLER: ${d.loadController || 'N/A'}
 
 REMARKS:
 --------------------------------------
-${d.remarks || 'NIL'}
+${remarksBlock}
 
 --------------------------------------
 PREPARED BY:
@@ -1324,6 +1336,12 @@ export const LoadControlModule: React.FC<Props> = ({
       alert('PLEASE INPUT FLIGHT NUMBER!');
       return;
     }
+    const counterNoshowCount = parseInt(formData.counterNoshow || '0', 10) || 0;
+    if (counterNoshowCount >= 1 && (!formData.noshowPnr || !formData.noshowPnr.trim())) {
+      document.getElementById('lc-noshow-pnr')?.focus();
+      alert('PLEASE INPUT COUNTER NOSHOW PNR!');
+      return;
+    }
 
     const cleanRawReg = formData.acRegSuffix.toUpperCase().replace(/^(S2-|HS-|PK-)/, '');
     const departureMsg = buildDepartureMessage(formData, userInfo);
@@ -1399,6 +1417,7 @@ export const LoadControlModule: React.FC<Props> = ({
       crewBagComNo: formData.crewBagComNo,
       mail: formData.mail || '0',
       counterNoshow: formData.counterNoshow,
+      noshowPnr: formData.noshowPnr,
       gateNoShow: formData.gateNoShow,
       selfOffload: formData.selfOffload,
       refused: formData.refused,
@@ -1555,6 +1574,7 @@ export const LoadControlModule: React.FC<Props> = ({
     crewBagComNo: formData.crewBagComNo,
     mail: formData.mail || '0',
     counterNoshow: formData.counterNoshow,
+    noshowPnr: formData.noshowPnr,
     gateNoShow: formData.gateNoShow,
     selfOffload: formData.selfOffload,
     refused: formData.refused,
@@ -2934,6 +2954,43 @@ export const LoadControlModule: React.FC<Props> = ({
                     className="p-2 rounded bg-[#060d1a]/90 border border-cyan-900/80 text-[#00f0ff] text-sm font-mono"
                   />
                 </div>
+
+                {/* COUNTER NOSHOW PNR (LINKED TO COUNTER NOSHOW) */}
+                {(() => {
+                  const hasCounterNoshow = (parseInt(formData.counterNoshow || '0', 10) || 0) >= 1;
+                  const isMissingPnr =
+                    hasCounterNoshow && (!formData.noshowPnr || formData.noshowPnr.trim() === '');
+                  return (
+                    <div className="flex flex-col">
+                      <label
+                        className={`text-xs font-bold mb-1 tracking-wider uppercase flex items-center justify-between ${
+                          isMissingPnr ? 'text-rose-400' : 'text-sky-400'
+                        }`}
+                      >
+                        <span>COUNTER NOSHOW PNR</span>
+                        {hasCounterNoshow && (
+                          <span className="text-[10px] text-rose-300 font-normal">
+                            {isMissingPnr ? 'REQUIRED' : 'LINKED'}
+                          </span>
+                        )}
+                      </label>
+                      <input
+                        id="lc-noshow-pnr"
+                        type="text"
+                        placeholder={hasCounterNoshow ? 'ENTER NOSHOW PNR' : 'PNR (IF NOSHOW)'}
+                        value={formData.noshowPnr}
+                        onChange={(e) =>
+                          setFormData({ ...formData, noshowPnr: e.target.value.toUpperCase() })
+                        }
+                        className={`p-2 rounded bg-[#060d1a]/90 text-sm font-mono uppercase focus:outline-none ${
+                          isMissingPnr
+                            ? 'border-2 border-rose-500 text-rose-200 placeholder:text-rose-400/70 focus:border-rose-400 shadow-[0_0_12px_rgba(244,63,94,0.35)]'
+                            : 'border border-cyan-900/80 text-[#00f0ff] focus:border-cyan-400'
+                        }`}
+                      />
+                    </div>
+                  );
+                })()}
 
                 {/* GATE NO SHOW */}
                 <div className="flex flex-col">

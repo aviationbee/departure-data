@@ -90,6 +90,12 @@ export const DeparturePhotoCard: React.FC<Props> = ({ data, user }) => {
   const wchcDisplay = formatFig(data.wchcFig, data.wchcSeat);
   const umPaxDisplay = formatFig(data.umPax, data.umPaxSeat);
   const fireArmsDisplay = formatFig(data.fireArms, data.fireArmsSeat);
+  const hasGoshow = !isZeroOrEmpty(data.goshowPax);
+  const goshowDisplay = hasGoshow ? formatFig(data.goshowPax || '') : '';
+  const hasAvi = !isZeroOrEmpty(data.avi);
+  const aviDisplay = hasAvi ? formatFig(data.avi || '') : '';
+  const hasRushBag = !isZeroOrEmpty(data.rushBag);
+  const rushBagDisplay = hasRushBag ? formatFig(data.rushBag || '') : '';
   const counterNoshowNum = parseInt(data.counterNoshow, 10);
   const counterNoshowDisplay =
     !isNaN(counterNoshowNum) && counterNoshowNum > 0
@@ -667,13 +673,41 @@ export const DeparturePhotoCard: React.FC<Props> = ({ data, user }) => {
                   <span className="font-black text-slate-950 text-[15.5px]">{wchcDisplay}</span>
                 </div>
 
-                <div className="flex justify-between items-center pt-0.5">
+                <div
+                  className={`flex justify-between items-center ${
+                    hasGoshow || hasAvi ? 'border-b border-slate-200 pb-1.5' : 'pt-0.5'
+                  }`}
+                >
                   <span className="text-slate-700 flex items-center gap-2 font-extrabold">
                     <UserCheck className="w-4 h-4 text-teal-700" />
                     UM PAX
                   </span>
                   <span className="font-black text-slate-950 text-[15.5px]">{umPaxDisplay}</span>
                 </div>
+
+                {hasGoshow && (
+                  <div
+                    className={`flex justify-between items-center ${
+                      hasAvi ? 'border-b border-slate-200 pb-1.5' : 'pt-0.5'
+                    }`}
+                  >
+                    <span className="text-slate-700 flex items-center gap-2 font-extrabold">
+                      <Users className="w-4 h-4 text-teal-700" />
+                      GOSHOW PAX
+                    </span>
+                    <span className="font-black text-slate-950 text-[15.5px]">{goshowDisplay}</span>
+                  </div>
+                )}
+
+                {hasAvi && (
+                  <div className="flex justify-between items-center pt-0.5">
+                    <span className="text-slate-700 flex items-center gap-2 font-extrabold">
+                      <Shield className="w-4 h-4 text-teal-700" />
+                      AVI
+                    </span>
+                    <span className="font-black text-slate-950 text-[15.5px]">{aviDisplay}</span>
+                  </div>
+                )}
               </div>
             </div>
 
@@ -708,7 +742,7 @@ export const DeparturePhotoCard: React.FC<Props> = ({ data, user }) => {
 
                 <div
                   className={`flex justify-between items-center gap-2 ${
-                    isOutstation ? 'border-b border-slate-200 pb-2' : 'pt-0.5'
+                    isOutstation || hasRushBag ? 'border-b border-slate-200 pb-2' : 'pt-0.5'
                   }`}
                 >
                   <span className="text-slate-700 font-extrabold shrink-0">REPORTED BY</span>
@@ -727,13 +761,26 @@ export const DeparturePhotoCard: React.FC<Props> = ({ data, user }) => {
                       </span>
                     </div>
 
-                    <div className="flex justify-between items-center pt-0.5 gap-2">
+                    <div
+                      className={`flex justify-between items-center gap-2 ${
+                        hasRushBag ? 'border-b border-slate-200 pb-2' : 'pt-0.5'
+                      }`}
+                    >
                       <span className="text-slate-700 font-extrabold shrink-0">TRANSIT</span>
                       <span className="font-black text-slate-950 uppercase text-[15.5px] text-right">
                         {transitDisplay}
                       </span>
                     </div>
                   </>
+                )}
+
+                {hasRushBag && (
+                  <div className="flex justify-between items-center pt-0.5 gap-2">
+                    <span className="text-slate-700 font-extrabold shrink-0">RUSH BAG</span>
+                    <span className="font-black text-slate-950 uppercase text-[15.5px] text-right">
+                      {rushBagDisplay}
+                    </span>
+                  </div>
                 )}
               </div>
             </div>

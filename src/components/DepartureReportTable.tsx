@@ -17,12 +17,25 @@ export const DepartureReportTable: React.FC<Props> = ({ data, user, mode }) => {
   const destination = (routeParts[1] || 'N/A').toUpperCase();
 
   const basePassengerString = `LOAD-${data.flightLoad || '0'}   ACTUAL-${data.paxMale || '0'}+${data.paxFemale || '0'}+${data.paxChild || '0'}+${data.paxInfant || '0'} =${data.paxTotal || '0'}+${data.paxInfant || '0'}`;
-  const hasDepPaxSplit = Boolean(
+  const hasDepAdultInfantSplit = Boolean(
+    (data.depOnboardAdult && data.depOnboardAdult.trim() !== '') ||
+    (data.depOnboardInfant && data.depOnboardInfant.trim() !== '') ||
+    (data.depJoiningAdult && data.depJoiningAdult.trim() !== '') ||
+    (data.depJoiningInfant && data.depJoiningInfant.trim() !== '')
+  );
+  const formatInfCount = (val?: string): string => {
+    const trimmed = (val || '').trim();
+    if (!trimmed) return '00';
+    return /^\d+$/.test(trimmed) ? String(parseInt(trimmed, 10)).padStart(2, '0') : trimmed;
+  };
+  const hasLegacyDepPaxSplit = Boolean(
     (data.depOnboardPax && data.depOnboardPax.trim() !== '') ||
     (data.depJoiningPax && data.depJoiningPax.trim() !== '')
   );
-  const passengerString = hasDepPaxSplit
-    ? `${basePassengerString}\u00A0 // ONBOARD=${data.depOnboardPax?.trim() || '0'}+JOIN=${data.depJoiningPax?.trim() || '0'}`
+  const passengerString = hasDepAdultInfantSplit
+    ? `${basePassengerString}\u00A0 // ONBOARD=${data.depOnboardAdult?.trim() || '0'}+${formatInfCount(data.depOnboardInfant)} JOIN=${data.depJoiningAdult?.trim() || '0'}+${formatInfCount(data.depJoiningInfant)}`
+    : hasLegacyDepPaxSplit
+    ? `${basePassengerString}\u00A0 // ONBOARD=${data.depOnboardPax?.trim() || '0'} JOIN=${data.depJoiningPax?.trim() || '0'}`
     : basePassengerString;
   const bagMailCgoString = `BAG: ${data.baggagePcs || '0'} PCS/${data.baggageWeight || '0'} KGS   MAIL: ${(data.mail || '0').toUpperCase()}   CGO: ${data.cargoPcs || '0'} PCS/${data.cargoWeight || '0'} KGS`;
 
@@ -73,6 +86,17 @@ export const DepartureReportTable: React.FC<Props> = ({ data, user, mode }) => {
       ? noshowPnrFormatted
       : 'NIL';
 
+  const hasGoshow = !isZeroOrEmpty(data.goshowPax);
+  const goshowNum = parseInt(data.goshowPax || '', 10);
+  const goshowFormatted = hasGoshow
+    ? !isNaN(goshowNum) && goshowNum > 0
+      ? String(goshowNum).padStart(2, '0')
+      : (data.goshowPax || '').trim().toUpperCase()
+    : '';
+  const noshowDisplayRow = hasGoshow
+    ? `NOSHOW-${noshowValue}\u00A0\u00A0GOSHOW-${goshowFormatted}`
+    : noshowValue;
+
   const fireArmsNum = parseInt(data.fireArms, 10);
   const hasFireArmsVal = (!isNaN(fireArmsNum) && fireArmsNum > 0) || !isZeroOrEmpty(data.fireArms);
   const fireArmsSeatStr = !isZeroOrEmpty(data.fireArmsSeat)
@@ -81,6 +105,25 @@ export const DepartureReportTable: React.FC<Props> = ({ data, user, mode }) => {
   const fireArmsValue = hasFireArmsVal
     ? `${!isNaN(fireArmsNum) ? String(fireArmsNum).padStart(2, '0') : data.fireArms.trim().toUpperCase()}${fireArmsSeatStr}`
     : 'NIL';
+
+  const hasAvi = !isZeroOrEmpty(data.avi);
+  const aviNum = parseInt(data.avi || '', 10);
+  const aviFormatted = hasAvi
+    ? !isNaN(aviNum) && aviNum > 0
+      ? String(aviNum).padStart(2, '0')
+      : (data.avi || '').trim().toUpperCase()
+    : '';
+  const fireArmsDisplayRow = hasAvi
+    ? `FIRE ARMS-${fireArmsValue}\u00A0\u00A0AVI-${aviFormatted}`
+    : fireArmsValue;
+
+  const hasRushBag = !isZeroOrEmpty(data.rushBag);
+  const rushBagNum = parseInt(data.rushBag || '', 10);
+  const rushBagFormatted = hasRushBag
+    ? !isNaN(rushBagNum) && rushBagNum > 0
+      ? String(rushBagNum).padStart(2, '0')
+      : (data.rushBag || '').trim().toUpperCase()
+    : '';
   const checkInStaffValue = (data.checkInStaff || data.checkInStuff || 'N/A').toUpperCase();
   const rampOfficerValue = (data.rampOfficer || data.loadingStuff || 'N/A').toUpperCase();
   const loadControllerValue = (data.loadController || 'N/A').toUpperCase();
@@ -178,17 +221,17 @@ export const DepartureReportTable: React.FC<Props> = ({ data, user, mode }) => {
             {/* FIRE ARMS */}
             <tr className="border border-black">
               <td className="font-bold p-2 align-top border-r border-black">16. FIRE ARMS</td>
-              <td className="p-2">: {fireArmsValue}</td>
+              <td className="p-2">: {fireArmsDisplayRow}</td>
             </tr>
             {/* NOSHOW */}
             <tr className="border border-black">
               <td className="font-bold p-2 align-top border-r border-black">17. NOSHOW</td>
               <td
                 className={`p-2 ${
-                  noshowValue !== 'NIL' ? 'text-red-600 font-bold' : ''
+                  noshowValue !== 'NIL' || hasGoshow ? 'text-red-600 font-bold' : ''
                 }`}
               >
-                : {noshowValue}
+                : {noshowDisplayRow}
               </td>
             </tr>
             {/* REMARKS */}
@@ -196,6 +239,11 @@ export const DepartureReportTable: React.FC<Props> = ({ data, user, mode }) => {
               <td className="font-bold p-2 align-top border-r border-black">18. REMARKS</td>
               <td className="p-2 leading-relaxed">
                 : &bull; OFFLOAD: {offloadString}
+                {hasRushBag && (
+                  <div className="mt-0.5 font-semibold text-black uppercase">
+                    : &bull; RUSH BAG: {rushBagFormatted}
+                  </div>
+                )}
                 {data.remarks && data.remarks.trim() && (
                   <div className="mt-0.5 font-semibold text-black uppercase">
                     : {data.remarks.trim().toUpperCase()}

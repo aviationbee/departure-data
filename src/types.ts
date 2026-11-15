@@ -19,8 +19,6 @@ export interface FlightFormData {
   arrPaxAdult?: string;
   arrPaxInfant?: string;
   arrTotalPax?: string;
-  arrOnboardPax?: string;
-  arrJoiningPax?: string;
   arrBaggageWeight?: string;
   arrBaggagePcs?: string;
   arrBagWeight?: string;
@@ -51,6 +49,10 @@ export interface FlightFormData {
   paxChild: string;
   paxInfant: string;
   paxTotal: string;
+  depOnboardAdult?: string;
+  depOnboardInfant?: string;
+  depJoiningAdult?: string;
+  depJoiningInfant?: string;
   depOnboardPax?: string;
   depJoiningPax?: string;
   baggageWeight: string;
@@ -91,6 +93,9 @@ export interface FlightFormData {
   ebt?: string;
   transit?: string;
   transitPax?: string;
+  goshowPax?: string;
+  rushBag?: string;
+  avi?: string;
   remarks: string;
   flstRawMessage?: string;
   boardingGate?: string;

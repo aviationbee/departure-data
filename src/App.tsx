@@ -104,8 +104,6 @@ const INITIAL_FORM_DATA: FlightFormData = {
   arrivalStatus: 'FLIGHT ON TIME ARRIVED',
   arrPaxAdult: '',
   arrPaxInfant: '',
-  arrOnboardPax: '',
-  arrJoiningPax: '',
   arrBaggageWeight: '',
   arrBaggagePcs: '',
   arrCargoWeight: '',
@@ -131,6 +129,10 @@ const INITIAL_FORM_DATA: FlightFormData = {
   paxChild: '',
   paxInfant: '',
   paxTotal: '',
+  depOnboardAdult: '',
+  depOnboardInfant: '',
+  depJoiningAdult: '',
+  depJoiningInfant: '',
   depOnboardPax: '',
   depJoiningPax: '',
   baggageWeight: '',
@@ -170,6 +172,9 @@ const INITIAL_FORM_DATA: FlightFormData = {
   noshowPnr: '',
   ebt: '',
   transit: '',
+  goshowPax: '',
+  rushBag: '',
+  avi: '',
   remarks: '',
   flstRawMessage: '',
 };
@@ -538,26 +543,34 @@ export default function App() {
     return true;
   };
 
-  // Auto calculate Passenger Total & auto-sync Departure Joining Pax when Onboard Pax is filled
+  // Auto calculate Passenger Total & auto-sync Departure Joining Adult/Infant when Onboard is filled
   useEffect(() => {
     const male = parseInt(formData.paxMale, 10) || 0;
     const female = parseInt(formData.paxFemale, 10) || 0;
     const child = parseInt(formData.paxChild, 10) || 0;
     const infant = parseInt(formData.paxInfant, 10) || 0;
     const total = male + female + child;
-    const totalWithInfant = total + infant;
     setFormData((prev) => {
       const nextPaxTotal = total > 0 ? String(total) : '';
-      const hasOnboard = Boolean(prev.depOnboardPax && prev.depOnboardPax.trim() !== '');
-      const onboardNum = parseInt(prev.depOnboardPax || '', 10);
-      const nextJoining =
-        hasOnboard && !isNaN(onboardNum) && totalWithInfant > 0
-          ? String(Math.max(0, totalWithInfant - onboardNum))
-          : prev.depJoiningPax;
+      const hasOnboardAdult = Boolean(prev.depOnboardAdult && prev.depOnboardAdult.trim() !== '');
+      const onboardAdultNum = parseInt(prev.depOnboardAdult || '', 10);
+      const nextJoiningAdult =
+        hasOnboardAdult && !isNaN(onboardAdultNum) && total > 0
+          ? String(Math.max(0, total - onboardAdultNum))
+          : prev.depJoiningAdult;
+
+      const hasOnboardInf = Boolean(prev.depOnboardInfant && prev.depOnboardInfant.trim() !== '');
+      const onboardInfNum = parseInt(prev.depOnboardInfant || '', 10);
+      const nextJoiningInfant =
+        hasOnboardInf && !isNaN(onboardInfNum) && infant > 0
+          ? String(Math.max(0, infant - onboardInfNum)).padStart(2, '0')
+          : prev.depJoiningInfant;
+
       return {
         ...prev,
         paxTotal: nextPaxTotal,
-        depJoiningPax: nextJoining,
+        depJoiningAdult: nextJoiningAdult,
+        depJoiningInfant: nextJoiningInfant,
       };
     });
   }, [formData.paxMale, formData.paxFemale, formData.paxChild, formData.paxInfant]);
@@ -2102,25 +2115,9 @@ export default function App() {
                           type="number"
                           placeholder="70"
                           value={formData.arrPaxAdult || ''}
-                          onChange={(e) => {
-                            const nextAdult = e.target.value;
-                            const nextTotal =
-                              (parseInt(nextAdult || '0', 10) || 0) +
-                              (parseInt(formData.arrPaxInfant || '0', 10) || 0);
-                            const hasOnboard = Boolean(
-                              formData.arrOnboardPax && formData.arrOnboardPax.trim() !== ''
-                            );
-                            const onboardNum = parseInt(formData.arrOnboardPax || '', 10);
-                            const nextJoining =
-                              hasOnboard && !isNaN(onboardNum) && nextTotal > 0
-                                ? String(Math.max(0, nextTotal - onboardNum))
-                                : formData.arrJoiningPax || '';
-                            setFormData({
-                              ...formData,
-                              arrPaxAdult: nextAdult,
-                              arrJoiningPax: nextJoining,
-                            });
-                          }}
+                          onChange={(e) =>
+                            setFormData({ ...formData, arrPaxAdult: e.target.value })
+                          }
                           className="w-full min-w-0 p-1.5 border border-sky-400/50 rounded-lg text-center text-sm font-bold bg-slate-950 text-white focus:border-white focus:outline-none"
                         />
                         <span className="font-black text-sky-200 text-base px-0.5">+</span>
@@ -2128,76 +2125,13 @@ export default function App() {
                           type="text"
                           placeholder="02"
                           value={formData.arrPaxInfant || ''}
-                          onChange={(e) => {
-                            const nextInfant = e.target.value.replace(/\D/g, '');
-                            const nextTotal =
-                              (parseInt(formData.arrPaxAdult || '0', 10) || 0) +
-                              (parseInt(nextInfant || '0', 10) || 0);
-                            const hasOnboard = Boolean(
-                              formData.arrOnboardPax && formData.arrOnboardPax.trim() !== ''
-                            );
-                            const onboardNum = parseInt(formData.arrOnboardPax || '', 10);
-                            const nextJoining =
-                              hasOnboard && !isNaN(onboardNum) && nextTotal > 0
-                                ? String(Math.max(0, nextTotal - onboardNum))
-                                : formData.arrJoiningPax || '';
+                          onChange={(e) =>
                             setFormData({
                               ...formData,
-                              arrPaxInfant: nextInfant,
-                              arrJoiningPax: nextJoining,
-                            });
-                          }}
-                          className="w-20 min-w-0 p-1.5 border border-sky-400/50 rounded-lg text-center text-sm font-bold bg-slate-950 text-white focus:border-white focus:outline-none"
-                        />
-                      </div>
-                    </div>
-
-                    {/* ONBOARD PAX & JOINING PAX (Joint Box Divided into 2 Boxes) */}
-                    <div className="flex flex-col">
-                      <label className="font-bold text-sky-100 mb-1 tracking-wider uppercase flex items-center justify-between gap-2 text-xs">
-                        <span>ONBOARD PAX</span>
-                        <span>JOINING PAX</span>
-                      </label>
-                      <div className="flex items-center gap-1.5 bg-slate-900/90 p-1.5 border border-sky-300/70 rounded-xl">
-                        <input
-                          type="number"
-                          placeholder="ONBOARD"
-                          value={formData.arrOnboardPax || ''}
-                          onChange={(e) => {
-                            const val = e.target.value;
-                            const totalArrPax =
-                              (parseInt(formData.arrPaxAdult || '0', 10) || 0) +
-                              (parseInt(formData.arrPaxInfant || '0', 10) || 0);
-                            if (val.trim() === '') {
-                              setFormData({
-                                ...formData,
-                                arrOnboardPax: '',
-                                arrJoiningPax: '',
-                              });
-                            } else {
-                              const onboardNum = parseInt(val, 10);
-                              const nextJoining =
-                                !isNaN(onboardNum) && totalArrPax > 0
-                                  ? String(Math.max(0, totalArrPax - onboardNum))
-                                  : formData.arrJoiningPax || '';
-                              setFormData({
-                                ...formData,
-                                arrOnboardPax: val,
-                                arrJoiningPax: nextJoining,
-                              });
-                            }
-                          }}
-                          className="w-full min-w-0 p-1.5 border border-sky-400/50 rounded-lg text-center text-sm font-bold bg-slate-950 text-white focus:border-white focus:outline-none"
-                        />
-                        <span className="font-black text-sky-200 text-base px-0.5">+</span>
-                        <input
-                          type="number"
-                          placeholder="JOINING"
-                          value={formData.arrJoiningPax || ''}
-                          onChange={(e) =>
-                            setFormData({ ...formData, arrJoiningPax: e.target.value })
+                              arrPaxInfant: e.target.value.replace(/\D/g, ''),
+                            })
                           }
-                          className="w-full min-w-0 p-1.5 border border-sky-400/50 rounded-lg text-center text-sm font-bold bg-slate-950 text-white focus:border-white focus:outline-none"
+                          className="w-20 min-w-0 p-1.5 border border-sky-400/50 rounded-lg text-center text-sm font-bold bg-slate-950 text-white focus:border-white focus:outline-none"
                         />
                       </div>
                     </div>
@@ -2573,54 +2507,105 @@ export default function App() {
                 </div>
               </div>
 
-              {/* ONBOARD PAX & JOINING PAX (Outstation Only Joint Box after PASSENGERS) */}
+              {/* ONBOARD PAX & JOINING PAX (Outstation Only Joint Box with Adult + Infant Sub-Boxes) */}
               {isOutstation && (
-                <div className="flex flex-col">
-                  <label className="font-bold text-slate-300 mb-1 tracking-wider uppercase flex items-center justify-between gap-2 text-xs">
-                    <span>ONBOARD PAX</span>
-                    <span>JOINING PAX</span>
-                  </label>
-                  <div className="flex items-center gap-1.5 bg-slate-800/90 p-1.5 border border-slate-700 rounded-xl">
-                    <input
-                      type="number"
-                      placeholder="ONBOARD"
-                      value={formData.depOnboardPax || ''}
-                      onChange={(e) => {
-                        const val = e.target.value;
-                        const totalDepPax =
-                          (parseInt(formData.paxTotal || '0', 10) || 0) +
-                          (parseInt(formData.paxInfant || '0', 10) || 0);
-                        if (val.trim() === '') {
-                          setFormData({
-                            ...formData,
-                            depOnboardPax: '',
-                            depJoiningPax: '',
-                          });
-                        } else {
-                          const onboardNum = parseInt(val, 10);
-                          const nextJoining =
-                            !isNaN(onboardNum) && totalDepPax > 0
-                              ? String(Math.max(0, totalDepPax - onboardNum))
-                              : formData.depJoiningPax || '';
-                          setFormData({
-                            ...formData,
-                            depOnboardPax: val,
-                            depJoiningPax: nextJoining,
-                          });
-                        }
-                      }}
-                      className="w-full min-w-0 p-2 border border-slate-600 rounded-lg text-center text-sm font-bold bg-slate-900 text-white focus:border-amber-400 focus:outline-none"
-                    />
-                    <span className="font-bold text-slate-400">+</span>
-                    <input
-                      type="number"
-                      placeholder="JOINING"
-                      value={formData.depJoiningPax || ''}
-                      onChange={(e) =>
-                        setFormData({ ...formData, depJoiningPax: e.target.value })
-                      }
-                      className="w-full min-w-0 p-2 border border-slate-600 rounded-lg text-center text-sm font-bold bg-slate-900 text-white focus:border-amber-400 focus:outline-none"
-                    />
+                <div className="flex flex-col md:col-span-2">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-slate-800/90 p-2.5 border border-slate-700 rounded-xl">
+                    {/* ONBOARD PAX (ADULT + INFANT) */}
+                    <div className="flex flex-col">
+                      <label className="font-bold text-amber-300 mb-1 tracking-wider uppercase text-xs flex items-center justify-between">
+                        <span>ONBOARD PAX</span>
+                        <span className="text-[10px] text-slate-400 font-normal">ADULT + INF</span>
+                      </label>
+                      <div className="flex items-center gap-1.5 bg-slate-900/90 p-1.5 border border-slate-600 rounded-lg">
+                        <input
+                          type="number"
+                          placeholder="ADULT"
+                          value={formData.depOnboardAdult || ''}
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            const totalAdults = parseInt(formData.paxTotal || '0', 10) || 0;
+                            if (val.trim() === '') {
+                              setFormData({
+                                ...formData,
+                                depOnboardAdult: '',
+                                depJoiningAdult: '',
+                              });
+                            } else {
+                              const onboardAdultNum = parseInt(val, 10);
+                              const nextJoiningAdult =
+                                !isNaN(onboardAdultNum) && totalAdults > 0
+                                  ? String(Math.max(0, totalAdults - onboardAdultNum))
+                                  : formData.depJoiningAdult || '';
+                              setFormData({
+                                ...formData,
+                                depOnboardAdult: val,
+                                depJoiningAdult: nextJoiningAdult,
+                              });
+                            }
+                          }}
+                          className="w-full min-w-0 p-1.5 border border-slate-700 rounded-md text-center text-sm font-bold bg-slate-950 text-white focus:border-amber-400 focus:outline-none"
+                        />
+                        <span className="font-bold text-slate-400">+</span>
+                        <input
+                          type="number"
+                          placeholder="INF"
+                          value={formData.depOnboardInfant || ''}
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            const totalInf = parseInt(formData.paxInfant || '0', 10) || 0;
+                            if (val.trim() === '') {
+                              setFormData({
+                                ...formData,
+                                depOnboardInfant: '',
+                                depJoiningInfant: '',
+                              });
+                            } else {
+                              const onboardInfNum = parseInt(val, 10);
+                              const nextJoiningInf =
+                                !isNaN(onboardInfNum) && totalInf > 0
+                                  ? String(Math.max(0, totalInf - onboardInfNum)).padStart(2, '0')
+                                  : formData.depJoiningInfant || '';
+                              setFormData({
+                                ...formData,
+                                depOnboardInfant: val,
+                                depJoiningInfant: nextJoiningInf,
+                              });
+                            }
+                          }}
+                          className="w-20 min-w-0 p-1.5 border border-slate-700 rounded-md text-center text-sm font-bold bg-slate-950 text-white focus:border-amber-400 focus:outline-none"
+                        />
+                      </div>
+                    </div>
+
+                    {/* JOINING PAX (ADULT + INFANT) */}
+                    <div className="flex flex-col">
+                      <label className="font-bold text-sky-300 mb-1 tracking-wider uppercase text-xs flex items-center justify-between">
+                        <span>JOINING PAX</span>
+                        <span className="text-[10px] text-slate-400 font-normal">ADULT + INF</span>
+                      </label>
+                      <div className="flex items-center gap-1.5 bg-slate-900/90 p-1.5 border border-slate-600 rounded-lg">
+                        <input
+                          type="number"
+                          placeholder="ADULT"
+                          value={formData.depJoiningAdult || ''}
+                          onChange={(e) =>
+                            setFormData({ ...formData, depJoiningAdult: e.target.value })
+                          }
+                          className="w-full min-w-0 p-1.5 border border-slate-700 rounded-md text-center text-sm font-bold bg-slate-950 text-white focus:border-amber-400 focus:outline-none"
+                        />
+                        <span className="font-bold text-slate-400">+</span>
+                        <input
+                          type="number"
+                          placeholder="INF"
+                          value={formData.depJoiningInfant || ''}
+                          onChange={(e) =>
+                            setFormData({ ...formData, depJoiningInfant: e.target.value })
+                          }
+                          className="w-20 min-w-0 p-1.5 border border-slate-700 rounded-md text-center text-sm font-bold bg-slate-950 text-white focus:border-amber-400 focus:outline-none"
+                        />
+                      </div>
+                    </div>
                   </div>
                 </div>
               )}
@@ -3031,6 +3016,51 @@ export default function App() {
                   />
                 </div>
               )}
+
+              {/* GOSHOW PAX */}
+              <div className="flex flex-col">
+                <label className="font-bold text-slate-300 mb-1 tracking-wider uppercase flex items-center justify-between">
+                  <span>GOSHOW PAX</span>
+                  <span className="text-[10px] text-slate-400 font-normal">PAX NO.</span>
+                </label>
+                <input
+                  type="number"
+                  placeholder="GOSHOW PAX NUMBER"
+                  value={formData.goshowPax || ''}
+                  onChange={(e) => setFormData({ ...formData, goshowPax: e.target.value })}
+                  className="p-2.5 border border-slate-700 rounded-xl bg-slate-800/90 text-white font-bold placeholder:text-slate-500 focus:border-amber-400 focus:outline-none text-sm"
+                />
+              </div>
+
+              {/* RUSH BAG */}
+              <div className="flex flex-col">
+                <label className="font-bold text-slate-300 mb-1 tracking-wider uppercase flex items-center justify-between">
+                  <span>RUSH BAG</span>
+                  <span className="text-[10px] text-slate-400 font-normal">BAG NO.</span>
+                </label>
+                <input
+                  type="number"
+                  placeholder="RUSH BAG NUMBER"
+                  value={formData.rushBag || ''}
+                  onChange={(e) => setFormData({ ...formData, rushBag: e.target.value })}
+                  className="p-2.5 border border-slate-700 rounded-xl bg-slate-800/90 text-white font-bold placeholder:text-slate-500 focus:border-amber-400 focus:outline-none text-sm"
+                />
+              </div>
+
+              {/* AVI */}
+              <div className="flex flex-col">
+                <label className="font-bold text-slate-300 mb-1 tracking-wider uppercase flex items-center justify-between">
+                  <span>AVI</span>
+                  <span className="text-[10px] text-slate-400 font-normal">AVI NO.</span>
+                </label>
+                <input
+                  type="number"
+                  placeholder="AVI NUMBER"
+                  value={formData.avi || ''}
+                  onChange={(e) => setFormData({ ...formData, avi: e.target.value })}
+                  className="p-2.5 border border-slate-700 rounded-xl bg-slate-800/90 text-white font-bold placeholder:text-slate-500 focus:border-amber-400 focus:outline-none text-sm"
+                />
+              </div>
               </div>
 
               {/* REMARKS */}

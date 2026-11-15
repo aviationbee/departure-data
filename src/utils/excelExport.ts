@@ -146,7 +146,7 @@ export const exportOutstationFlightStatusXlsx = (
   };
 
   // Fill in empty merged cells for Row 1 & 2 so borders/styles look clean
-  const totalCols = 18;
+  const totalCols = 16;
   for (let c = 1; c < totalCols; c++) {
     const cellA1 = XLSX.utils.encode_cell({ r: 0, c });
     ws[cellA1] = {
@@ -173,8 +173,6 @@ export const exportOutstationFlightStatusXlsx = (
     'Minutes',
     'Status',
     'PAX',
-    'ONBOARD PAX',
-    'JOINING PAX',
     'Flight No',
     'STD',
     'ATD',
@@ -283,10 +281,25 @@ export const exportOutstationFlightStatusXlsx = (
       depRemarks = `${depRemarks} - ${customRemark}`;
     }
 
-    const arrOnboardPax = String((r as any).arrOnboardPax || raw?.arrOnboardPax || '').trim();
-    const arrJoiningPax = String((r as any).arrJoiningPax || raw?.arrJoiningPax || '').trim();
-    const depOnboardPax = String((r as any).depOnboardPax || raw?.depOnboardPax || '').trim();
-    const depJoiningPax = String((r as any).depJoiningPax || raw?.depJoiningPax || '').trim();
+    const formatPaxPair = (adultVal?: string, infantVal?: string, legacyVal?: string): string => {
+      const a = String(adultVal || '').trim();
+      const i = String(infantVal || '').trim();
+      if (a || i) {
+        const iPad = i ? (/^\d+$/.test(i) ? String(parseInt(i, 10)).padStart(2, '0') : i) : '00';
+        return `${a || '0'}+${iPad}`;
+      }
+      return String(legacyVal || '').trim();
+    };
+    const depOnboardPax = formatPaxPair(
+      (r as any).depOnboardAdult || raw?.depOnboardAdult,
+      (r as any).depOnboardInfant || raw?.depOnboardInfant,
+      (r as any).depOnboardPax || raw?.depOnboardPax
+    );
+    const depJoiningPax = formatPaxPair(
+      (r as any).depJoiningAdult || raw?.depJoiningAdult,
+      (r as any).depJoiningInfant || raw?.depJoiningInfant,
+      (r as any).depJoiningPax || raw?.depJoiningPax
+    );
 
     const rowData = [
       arvFlt,
@@ -295,8 +308,6 @@ export const exportOutstationFlightStatusXlsx = (
       arrCalc.minsStr,
       arrCalc.status,
       arvPax,
-      arrOnboardPax,
-      arrJoiningPax,
       depFlt,
       stdFormatted,
       atdFormatted,
@@ -314,7 +325,7 @@ export const exportOutstationFlightStatusXlsx = (
       let fgColor: { rgb: string } | undefined = undefined;
       let fontColor = { rgb: '000000' };
 
-      // Status column highlights (Col 4: Arrival Status, Col 13: Departure Status)
+      // Status column highlights (Col 4: Arrival Status, Col 11: Departure Status)
       if (colIdx === 4) {
         if (arrCalc.status === 'DELAY') {
           fgColor = { rgb: 'FFD7D7' };
@@ -326,7 +337,7 @@ export const exportOutstationFlightStatusXlsx = (
           fgColor = { rgb: 'FFF5CC' };
           fontColor = { rgb: 'B45309' };
         }
-      } else if (colIdx === 13) {
+      } else if (colIdx === 11) {
         if (depCalc.status === 'DELAY') {
           fgColor = { rgb: 'FFD7D7' };
           fontColor = { rgb: 'DC2626' };
@@ -337,7 +348,7 @@ export const exportOutstationFlightStatusXlsx = (
           fgColor = { rgb: 'FFF5CC' };
           fontColor = { rgb: 'B45309' };
         }
-      } else if (colIdx === 17) {
+      } else if (colIdx === 15) {
         // Remarks color matching status
         if (depCalc.status === 'DELAY') fontColor = { rgb: 'DC2626' };
         else if (depCalc.status === 'EARLY') fontColor = { rgb: '16A34A' };
@@ -351,12 +362,12 @@ export const exportOutstationFlightStatusXlsx = (
           font: {
             name: 'Calibri',
             sz: 11,
-            bold: colIdx === 0 || colIdx === 8 || colIdx === 4 || colIdx === 13 || colIdx === 17,
+            bold: colIdx === 0 || colIdx === 6 || colIdx === 4 || colIdx === 11 || colIdx === 15,
             color: fontColor,
           },
           fill: fgColor ? { fgColor } : undefined,
           alignment: {
-            horizontal: colIdx === 17 ? 'left' : 'center',
+            horizontal: colIdx === 15 ? 'left' : 'center',
             vertical: 'center',
           },
           border: thinBorder,
@@ -378,8 +389,6 @@ export const exportOutstationFlightStatusXlsx = (
     { wch: 10 }, // Minutes
     { wch: 12 }, // Status
     { wch: 12 }, // Arr Pax
-    { wch: 14 }, // Arr Onboard Pax
-    { wch: 14 }, // Arr Joining Pax
     { wch: 14 }, // Dep Flt
     { wch: 10 }, // STD
     { wch: 10 }, // ATD
@@ -428,8 +437,6 @@ export const STANDARD_FLIGHT_HEADERS = [
   'ARR PAX RECEIVING',
   'ARR PAX ADULT',
   'ARR PAX INFANT',
-  'ARR ONBOARD PAX',
-  'ARR JOINING PAX',
   'ARR BAG WEIGHT (KG)',
   'ARR BAG PCS',
   'ARR CARGO WEIGHT (KG)',
@@ -457,6 +464,7 @@ export const STANDARD_FLIGHT_HEADERS = [
   'BAG WEIGHT (KG)',
   'BAG PCS',
   'BAG COM NO',
+  'RUSH BAG',
   'CARGO WEIGHT (KG)',
   'CARGO PCS',
   'CARGO COM NO',
@@ -467,6 +475,7 @@ export const STANDARD_FLIGHT_HEADERS = [
   'COUNTER NOSHOW',
   'NOSHOW PNR',
   'GATE NOSHOW',
+  'GOSHOW PAX',
   'SELF OFFLOAD',
   'VIP',
   'CIP',
@@ -475,6 +484,7 @@ export const STANDARD_FLIGHT_HEADERS = [
   'WCHC (SEAT)',
   'UM PAX (SEAT)',
   'FIRE ARMS (SEAT)',
+  'AVI',
   'LOAD CONTROLLER',
   'RAMP OFFICER',
   'CHECK IN STAFF',
@@ -512,6 +522,16 @@ export const exportStandardFlightReportsXlsx = (
     const rIdx = 1 + rowIdx;
     const raw = r.rawFormData;
 
+    const formatStdPaxPair = (adultVal?: string, infantVal?: string, legacyVal?: string): string => {
+      const a = String(adultVal || '').trim();
+      const i = String(infantVal || '').trim();
+      if (a || i) {
+        const iPad = i ? (/^\d+$/.test(i) ? String(parseInt(i, 10)).padStart(2, '0') : i) : '00';
+        return `${a || '0'}+${iPad}`;
+      }
+      return String(legacyVal || '').trim();
+    };
+
     const rowData: (string | number)[] = [
       r.date || '',
       r.station || '',
@@ -530,8 +550,6 @@ export const exportStandardFlightReportsXlsx = (
       raw?.arrPaxReceiving || '',
       raw?.arrPaxAdult || '',
       raw?.arrPaxInfant || '',
-      r.arrOnboardPax || raw?.arrOnboardPax || '',
-      r.arrJoiningPax || raw?.arrJoiningPax || '',
       raw?.arrBaggageWeight || '',
       raw?.arrBaggagePcs || '',
       raw?.arrCargoWeight || '',
@@ -554,11 +572,20 @@ export const exportStandardFlightReportsXlsx = (
       r.paxChild || raw?.paxChild || '',
       r.paxInfant || raw?.paxInfant || '',
       r.paxTotal || raw?.paxTotal || '',
-      r.depOnboardPax || raw?.depOnboardPax || '',
-      r.depJoiningPax || raw?.depJoiningPax || '',
+      formatStdPaxPair(
+        r.depOnboardAdult || raw?.depOnboardAdult,
+        r.depOnboardInfant || raw?.depOnboardInfant,
+        r.depOnboardPax || raw?.depOnboardPax
+      ),
+      formatStdPaxPair(
+        r.depJoiningAdult || raw?.depJoiningAdult,
+        r.depJoiningInfant || raw?.depJoiningInfant,
+        r.depJoiningPax || raw?.depJoiningPax
+      ),
       r.baggageWeight || raw?.baggageWeight || '',
       r.baggagePcs || raw?.baggagePcs || '',
       raw?.baggageComNo || '',
+      r.rushBag || raw?.rushBag || '',
       r.cargoWeight || raw?.cargoWeight || '',
       r.cargoPcs || raw?.cargoPcs || '',
       raw?.cargoComNo || '',
@@ -569,6 +596,7 @@ export const exportStandardFlightReportsXlsx = (
       r.counterNoshow || raw?.counterNoshow || '',
       r.noshowPnr || raw?.noshowPnr || '',
       r.gateNoShow || raw?.gateNoShow || '',
+      r.goshowPax || raw?.goshowPax || '',
       r.selfOffload || raw?.selfOffload || '',
       r.vip || raw?.vip || '',
       r.cip || raw?.cip || '',
@@ -577,6 +605,7 @@ export const exportStandardFlightReportsXlsx = (
       r.wchcSeat ? `${r.wchcFig} (${r.wchcSeat})` : r.wchcFig || '',
       r.umPaxSeat ? `${r.umPax} (${r.umPaxSeat})` : r.umPax || '',
       r.fireArmsSeat ? `${r.fireArms} (${r.fireArmsSeat})` : r.fireArms || '',
+      r.avi || raw?.avi || '',
       r.loadController || '',
       r.rampOfficer || '',
       r.checkInStaff || '',

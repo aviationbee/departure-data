@@ -234,8 +234,6 @@ export interface StoredFlightReport {
   arrFlightNo?: string;
   arrRoute?: string;
   arrPaxReceiving?: string;
-  arrOnboardPax?: string;
-  arrJoiningPax?: string;
   std: string;
   doorClosed: string;
   chocksOff: string;
@@ -249,6 +247,10 @@ export interface StoredFlightReport {
   paxChild: string;
   paxInfant: string;
   paxTotal: string;
+  depOnboardAdult?: string;
+  depOnboardInfant?: string;
+  depJoiningAdult?: string;
+  depJoiningInfant?: string;
   depOnboardPax?: string;
   depJoiningPax?: string;
   baggageWeight: string;
@@ -260,6 +262,9 @@ export interface StoredFlightReport {
   noshowPnr: string;
   ebt?: string;
   transit?: string;
+  goshowPax?: string;
+  rushBag?: string;
+  avi?: string;
   gateNoShow: string;
   selfOffload: string;
   vip: string;
@@ -367,8 +372,6 @@ export function reconstructFormDataFromStoredReport(r: StoredFlightReport): Flig
     arrFlightNo: r.arrFlightNo || '',
     arrRoute: r.arrRoute || '',
     arrPaxReceiving: r.arrPaxReceiving || '',
-    arrOnboardPax: r.arrOnboardPax || '',
-    arrJoiningPax: r.arrJoiningPax || '',
     std: r.std || '',
     doorClosed: r.doorClosed || '',
     chocksOff: r.chocksOff || '',
@@ -382,6 +385,10 @@ export function reconstructFormDataFromStoredReport(r: StoredFlightReport): Flig
     paxChild: r.paxChild || '',
     paxInfant: r.paxInfant || '',
     paxTotal: r.paxTotal || '',
+    depOnboardAdult: r.depOnboardAdult || '',
+    depOnboardInfant: r.depOnboardInfant || '',
+    depJoiningAdult: r.depJoiningAdult || '',
+    depJoiningInfant: r.depJoiningInfant || '',
     depOnboardPax: r.depOnboardPax || '',
     depJoiningPax: r.depJoiningPax || '',
     baggageWeight: r.baggageWeight || '',
@@ -390,10 +397,13 @@ export function reconstructFormDataFromStoredReport(r: StoredFlightReport): Flig
     cargoPcs: r.cargoPcs || '',
     mail: r.mail || '',
     counterNoshow: r.counterNoshow || '',
-    noshowPnr: r.noshowPnr || '',
+    noshowPnr: r.noshowPnr === 'NIL' ? '' : (r.noshowPnr || ''),
     ebt: (r as any).ebt || (r.rawFormData as any)?.ebt || '',
     transit: (r as any).transit || (r.rawFormData as any)?.transit || '',
     transitPax: (r as any).transit || (r.rawFormData as any)?.transit || '',
+    goshowPax: r.goshowPax || (r.rawFormData as any)?.goshowPax || '',
+    rushBag: r.rushBag || (r.rawFormData as any)?.rushBag || '',
+    avi: r.avi || (r.rawFormData as any)?.avi || '',
     gateNoShow: r.gateNoShow || '',
     selfOffload: r.selfOffload || '',
     vip: r.vip || '',
@@ -462,8 +472,6 @@ export async function saveFlightReportToCloud(
     arrFlightNo: formData.arrFlightNo || '',
     arrRoute: formData.arrRoute || '',
     arrPaxReceiving: formData.arrPaxReceiving || '',
-    arrOnboardPax: formData.arrOnboardPax || '',
-    arrJoiningPax: formData.arrJoiningPax || '',
     std: formData.std || '',
     doorClosed: formData.doorClosed || '',
     chocksOff: formData.chocksOff || '',
@@ -477,6 +485,10 @@ export async function saveFlightReportToCloud(
     paxChild: formData.paxChild || '0',
     paxInfant: formData.paxInfant || '0',
     paxTotal: formData.paxTotal || '0',
+    depOnboardAdult: formData.depOnboardAdult || '',
+    depOnboardInfant: formData.depOnboardInfant || '',
+    depJoiningAdult: formData.depJoiningAdult || '',
+    depJoiningInfant: formData.depJoiningInfant || '',
     depOnboardPax: formData.depOnboardPax || '',
     depJoiningPax: formData.depJoiningPax || '',
     baggageWeight: formData.baggageWeight || '0',
@@ -488,6 +500,9 @@ export async function saveFlightReportToCloud(
     noshowPnr: formData.noshowPnr || 'NIL',
     ebt: formData.ebt || '',
     transit: formData.transit || formData.transitPax || '',
+    goshowPax: formData.goshowPax || '',
+    rushBag: formData.rushBag || '',
+    avi: formData.avi || '',
     gateNoShow: formData.gateNoShow || '0',
     selfOffload: formData.selfOffload || '0',
     vip: formData.vip || '0',
