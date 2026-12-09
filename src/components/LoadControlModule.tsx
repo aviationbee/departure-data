@@ -1224,9 +1224,9 @@ export const LoadControlModule: React.FC<Props> = ({
           `BS${d.flightNoSuffix}/${formatDate(d.date, 'DDMON')}.${finalAcRegLdm}.${seatConfig}.${d.configure}\n` +
           `-${targetStn}.${mStr}/${fStr}/${cStr}/${iStr}.T.${totalLoad}.${holdDists}PAX/0/${d.paxTotal || '0'}.PAD/0/0\n\n`;
 
-        // CPT Compartments block
-        const bComs = (d.baggageComNo || '').split(/[\s,+/]+/).map((s) => s.trim().toUpperCase());
-        const cComs = (d.cargoComNo || '').split(/[\s,+/]+/).map((s) => s.trim().toUpperCase());
+        // CPT Compartments block (strictly follows Baggage & Cargo COM NO; Airbus holds with weight > 0 and no BAG/CGO show EMPTY ULD)
+        const bComs = (d.baggageComNo || '').split(/[\s,+/&]+/).map((s) => s.trim().toUpperCase()).filter(Boolean);
+        const cComs = (d.cargoComNo || '').split(/[\s,+/&]+/).map((s) => s.trim().toUpperCase()).filter(Boolean);
 
         const getCptLine = (cptNum: number, weight?: string) => {
           const sNum = String(cptNum);
@@ -1237,12 +1237,8 @@ export const LoadControlModule: React.FC<Props> = ({
           if (hasCgo) return `CPT${cptNum}- CGO BY`;
 
           const distVal = parseInt(weight || '0', 10);
-          if (distVal > 0) {
-            const hasAnyCgo = parseInt(d.cargoWeight || '0', 10) > 0;
-            const hasAnyBag = parseInt(d.baggageWeight || '0', 10) > 0;
-            if (hasAnyBag && hasAnyCgo) return `CPT${cptNum}- BAG+CGO BY`;
-            if (hasAnyBag) return `CPT${cptNum}- BAG BY`;
-            if (hasAnyCgo) return `CPT${cptNum}- CGO BY`;
+          if (isAirbus && distVal > 0) {
+            return `CPT${cptNum}- EMPTY ULD`;
           }
 
           return `CPT${cptNum}- NIL`;

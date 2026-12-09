@@ -208,26 +208,27 @@ USBA-${(user.usbaId || 'N/A').toUpperCase()} II DAC APT II`;
   switch (destination) {
     case 'DOH': {
       if (regLdm.includes('AL')) {
-        const bagComsDoh = data.baggageComNo ? data.baggageComNo.split(',').map((s) => s.trim()) : [];
-        const cgoComsDoh = data.cargoComNo ? data.cargoComNo.split(',').map((s) => s.trim()) : [];
+        const bagComsDoh = (data.baggageComNo || '').split(/[\s,+/&]+/).map((s) => s.trim().toUpperCase()).filter(Boolean);
+        const cgoComsDoh = (data.cargoComNo || '').split(/[\s,+/&]+/).map((s) => s.trim().toUpperCase()).filter(Boolean);
 
-        const getCptLineDoh = (cptNum: number) => {
+        const getCptLineDoh = (cptNum: number, weight?: string) => {
           const sNum = String(cptNum);
-          const hasBag = bagComsDoh.includes(sNum);
-          const hasCgo = cgoComsDoh.includes(sNum);
+          const hasBag = bagComsDoh.includes(sNum) || bagComsDoh.includes(`C${sNum}`) || bagComsDoh.includes(`CPT${sNum}`);
+          const hasCgo = cgoComsDoh.includes(sNum) || cgoComsDoh.includes(`C${sNum}`) || cgoComsDoh.includes(`CPT${sNum}`);
           if (hasBag && hasCgo) return 'BAG/CGO BY';
           if (hasBag) return 'BAG BY';
           if (hasCgo) return 'CGO BY';
+          if (parseInt(weight || '0', 10) > 0) return 'EMPTY ULD';
           return 'NIL';
         };
 
         ldm = `LDM\nBS${data.flightNoSuffix}/${formatDate(data.date, 'DDMONYY')}.${regLdm}.${seatConfig}.${data.configure}\n` +
           `-${destination}.${data.paxMale || '00'}/${data.paxFemale || '00'}/${data.paxChild || '00'}/${data.paxInfant || '00'}.T.${totalLoad}.1/${dist1}.2/${dist2}.3/${dist3}.4/${dist4}.5/${dist5}.PAX.00/${data.paxTotal || '000'}.PAD/0/0\n` +
-          `CPT1- ${getCptLineDoh(1)}\n` +
-          `CPT2- ${getCptLineDoh(2)}\n` +
-          `CPT3- ${getCptLineDoh(3)}\n` +
-          `CPT4- ${getCptLineDoh(4)}\n` +
-          `CPT5- ${getCptLineDoh(5)}\n\n` +
+          `CPT1- ${getCptLineDoh(1, dist1)}\n` +
+          `CPT2- ${getCptLineDoh(2, dist2)}\n` +
+          `CPT3- ${getCptLineDoh(3, dist3)}\n` +
+          `CPT4- ${getCptLineDoh(4, dist4)}\n` +
+          `CPT5- ${getCptLineDoh(5, dist5)}\n\n` +
           `${destination} FRE 0 POS 0 BAG ${data.baggagePcs || '0'} PCS /${data.baggageWeight || '0'} KGS EQP 0 TRA 0\n` +
           `${destination} FRE 0 POS 0 CGO ${data.cargoPcs || '0'} PCS/ ${data.cargoWeight || '0'} KGS EQP 0 TRA 0\n`;
       } else if (isTc737) {
@@ -282,8 +283,8 @@ USBA-${(user.usbaId || 'N/A').toUpperCase()} II DAC APT II`;
       ldm = `LDM\nBS${data.flightNoSuffix}/${formatDate(data.date, 'DDMON')}.${regLdm}.${seatConfig}.${data.configure}\n` +
         `-${destination}.${mStr}/${fStr}/${cStr}/${iStr}.T.${totalLoad}.${holdDists}PAX/0/${data.paxTotal || '0'}.PAD/0/0\n\n`;
 
-      const bComs = (data.baggageComNo || '').split(/[\s,+/]+/).map((s) => s.trim().toUpperCase());
-      const cComs = (data.cargoComNo || '').split(/[\s,+/]+/).map((s) => s.trim().toUpperCase());
+      const bComs = (data.baggageComNo || '').split(/[\s,+/&]+/).map((s) => s.trim().toUpperCase()).filter(Boolean);
+      const cComs = (data.cargoComNo || '').split(/[\s,+/&]+/).map((s) => s.trim().toUpperCase()).filter(Boolean);
 
       const getCptLine = (cptNum: number, weight?: string) => {
         const sNum = String(cptNum);
@@ -294,12 +295,8 @@ USBA-${(user.usbaId || 'N/A').toUpperCase()} II DAC APT II`;
         if (hasCgo) return `CPT${cptNum}- CGO BY`;
 
         const distVal = parseInt(weight || '0', 10);
-        if (distVal > 0) {
-          const hasAnyCgo = parseInt(data.cargoWeight || '0', 10) > 0;
-          const hasAnyBag = parseInt(data.baggageWeight || '0', 10) > 0;
-          if (hasAnyBag && hasAnyCgo) return `CPT${cptNum}- BAG+CGO BY`;
-          if (hasAnyBag) return `CPT${cptNum}- BAG BY`;
-          if (hasAnyCgo) return `CPT${cptNum}- CGO BY`;
+        if (isAirbus && distVal > 0) {
+          return `CPT${cptNum}- EMPTY ULD`;
         }
 
         return `CPT${cptNum}- NIL`;
