@@ -206,6 +206,10 @@ const SPECIAL_REG_MAP: Record<string, { type: string }> = {
   BBH: { type: 'BOEING 737' },
   '9HSAU': { type: 'BOEING 737' },
   SAU: { type: 'BOEING 737' },
+  TCSPR: { type: 'BOEING 737' },
+  SPR: { type: 'BOEING 737' },
+  TCSPH: { type: 'BOEING 737' },
+  SPH: { type: 'BOEING 737' },
   HSSXA: { type: 'AIRBUS 320' },
   SXA: { type: 'AIRBUS 320' },
 };
@@ -237,7 +241,7 @@ function getSeatConfig(regInput: string): string {
   const reg = regInput.toUpperCase();
   if (['SXA', 'HSSXA'].includes(reg)) return 'C0Y180';
   if (['ALA', 'ALB', 'ALD'].includes(reg)) return 'C0Y436';
-  if (['AJG', 'AJH', 'AJE', 'AJF', 'SAU', '9HSAU', 'BBH', 'PKBBH'].includes(reg))
+  if (['AJG', 'AJH', 'AJE', 'AJF', 'SAU', '9HSAU', 'BBH', 'PKBBH', 'SPR', 'TCSPR', 'SPH', 'TCSPH'].includes(reg))
     return 'C0Y189';
   if (['BBG', 'PKBBG'].includes(reg)) return 'C0Y186';
   if (reg === 'AKO') return 'C0Y78';
@@ -305,6 +309,12 @@ export interface LdmFormData {
   distB2: string;
   distB3: string;
   distB4: string;
+  distCpt11: string;
+  distCpt12: string;
+  distCpt13: string;
+  distCpt41: string;
+  distCpt42: string;
+  distCpt43: string;
   distA1: string;
   distA2: string;
   distA3: string;
@@ -397,6 +407,12 @@ const INITIAL_LDM_DATA: LdmFormData = {
   distB2: '',
   distB3: '',
   distB4: '',
+  distCpt11: '',
+  distCpt12: '',
+  distCpt13: '',
+  distCpt41: '',
+  distCpt42: '',
+  distCpt43: '',
   distA1: '',
   distA2: '',
   distA3: '',
@@ -512,11 +528,12 @@ export function buildMvtMessage(d: LdmFormData, officerUser: UserInfo): string {
   const departStation = extractStationCode(officerUser.stationName);
   const routeParts = (d.route || '').split('-').map((s) => s.trim().toUpperCase());
   const destStation = routeParts.length > 1 ? routeParts[1] : 'DXB';
-  const cleanRawReg = d.acRegSuffix.toUpperCase().replace(/^(S2-|HS-|PK-)/, '');
+  const cleanRawReg = d.acRegSuffix.toUpperCase().replace(/^(S2-|HS-|PK-|9H-|TC-)/, '');
   let fullReg = `S2-${cleanRawReg}`;
   if (['PKBBG', 'BBG', 'PKBBH', 'BBH'].includes(cleanRawReg)) fullReg = `PK-${cleanRawReg.replace(/^PK/, '')}`;
   else if (['9HSAU', 'SAU'].includes(cleanRawReg)) fullReg = `9H-${cleanRawReg.replace(/^9H/, '')}`;
   else if (['HSSXA', 'SXA'].includes(cleanRawReg)) fullReg = `HS-${cleanRawReg.replace(/^HS/, '')}`;
+  else if (['TCSPR', 'SPR', 'TCSPH', 'SPH'].includes(cleanRawReg)) fullReg = `TC-${cleanRawReg.replace(/^TC/, '')}`;
 
   const fltNo = `BS-${d.flightNoSuffix || '000'}`;
   const config = d.configure || '2/5';
@@ -566,7 +583,7 @@ export function reconstructLdmFormDataFromStoredReport(r: StoredFlightReport): L
     date: ldm.date || r.date || new Date().toISOString().split('T')[0],
     flightNoSuffix: (ldm.flightNoSuffix || r.flightNo || '').replace(/^BS-/i, ''),
     route: ldm.route || r.route || '',
-    acRegSuffix: (ldm.acRegSuffix || r.acReg || '').replace(/^(S2-|HS-|PK-|9H-)/i, ''),
+    acRegSuffix: (ldm.acRegSuffix || r.acReg || '').replace(/^(S2-|HS-|PK-|9H-|TC-)/i, ''),
     acType: ldm.acType || r.acType || '',
     captain: ldm.captain || r.captain || '',
     configure: ldm.configure || r.configure || '2/5',
@@ -621,6 +638,12 @@ export function reconstructLdmFormDataFromStoredReport(r: StoredFlightReport): L
     distB2: ldm.distB2 || raw.dist?.b2 || '',
     distB3: ldm.distB3 || raw.dist?.b3 || '',
     distB4: ldm.distB4 || raw.dist?.b4 || '',
+    distCpt11: ldm.distCpt11 || raw.dist?.cpt11 || '',
+    distCpt12: ldm.distCpt12 || raw.dist?.cpt12 || '',
+    distCpt13: ldm.distCpt13 || raw.dist?.cpt13 || '',
+    distCpt41: ldm.distCpt41 || raw.dist?.cpt41 || '',
+    distCpt42: ldm.distCpt42 || raw.dist?.cpt42 || '',
+    distCpt43: ldm.distCpt43 || raw.dist?.cpt43 || '',
     distA1: ldm.distA1 || raw.dist?.a1 || '',
     distA2: ldm.distA2 || raw.dist?.a2 || '',
     distA3: ldm.distA3 || raw.dist?.a3 || '',
@@ -656,12 +679,14 @@ export function reconstructLdmFormDataFromStoredReport(r: StoredFlightReport): L
 }
 
 export function buildDepartureMessage(d: LdmFormData, officerUser: UserInfo): string {
-  const cleanRawReg = d.acRegSuffix.toUpperCase().replace(/^(S2-|HS-|PK-)/, '');
+  const cleanRawReg = d.acRegSuffix.toUpperCase().replace(/^(S2-|HS-|PK-|9H-|TC-)/, '');
   let finalAcRegDisplay = `S2-${cleanRawReg}`;
   if (['PKBBG', 'BBG'].includes(cleanRawReg)) finalAcRegDisplay = 'PK-BBG';
   else if (['PKBBH', 'BBH'].includes(cleanRawReg)) finalAcRegDisplay = 'PK-BBH';
   else if (['9HSAU', 'SAU'].includes(cleanRawReg)) finalAcRegDisplay = '9H-SAU';
   else if (['HSSXA', 'SXA'].includes(cleanRawReg)) finalAcRegDisplay = 'HS-SXA';
+  else if (['TCSPR', 'SPR'].includes(cleanRawReg)) finalAcRegDisplay = 'TC-SPR';
+  else if (['TCSPH', 'SPH'].includes(cleanRawReg)) finalAcRegDisplay = 'TC-SPH';
 
   const userStn = (officerUser.stationName || 'CGP').trim().toUpperCase();
 
@@ -867,8 +892,21 @@ export const LoadControlModule: React.FC<Props> = ({
     const isBoeing = formData.acType.includes('BOEING');
     const isAirbus = formData.acType.includes('AIRBUS');
     const isAtr = formData.acType.includes('ATR');
+    const cleanRegUpper = (formData.acRegSuffix || '')
+      .trim()
+      .toUpperCase()
+      .replace(/^(S2-|HS-|PK-|9H-|TC-)/, '');
+    const isTc737 = ['SPR', 'TCSPR', 'SPH', 'TCSPH'].includes(cleanRegUpper);
 
-    if (isBoeing) {
+    if (isTc737) {
+      distSum =
+        (parseFloat(formData.distCpt11) || 0) +
+        (parseFloat(formData.distCpt12) || 0) +
+        (parseFloat(formData.distCpt13) || 0) +
+        (parseFloat(formData.distCpt41) || 0) +
+        (parseFloat(formData.distCpt42) || 0) +
+        (parseFloat(formData.distCpt43) || 0);
+    } else if (isBoeing) {
       distSum =
         (parseFloat(formData.distB1) || 0) +
         (parseFloat(formData.distB2) || 0) +
@@ -910,6 +948,12 @@ export const LoadControlModule: React.FC<Props> = ({
     formData.distB2,
     formData.distB3,
     formData.distB4,
+    formData.distCpt11,
+    formData.distCpt12,
+    formData.distCpt13,
+    formData.distCpt41,
+    formData.distCpt42,
+    formData.distCpt43,
     formData.distA1,
     formData.distA2,
     formData.distA3,
@@ -919,6 +963,7 @@ export const LoadControlModule: React.FC<Props> = ({
     formData.distAtrFwl,
     formData.distAtrAft,
     formData.acType,
+    formData.acRegSuffix,
   ]);
 
   // Auto calculate Departure Status based on STD and Chocks Off
@@ -983,7 +1028,7 @@ export const LoadControlModule: React.FC<Props> = ({
 
   // Handle A/C Reg Change -> auto detect A/C Type, configure SXA C2 lock, and toggle distributions
   const handleAcRegChange = (val: string) => {
-    const rawReg = val.trim().toUpperCase().replace(/^(S2-|HS-|PK-)/, '');
+    const rawReg = val.trim().toUpperCase().replace(/^(S2-|HS-|PK-|9H-|TC-)/, '');
     let currentAcType = '';
 
     if (SPECIAL_REG_MAP[rawReg]) {
@@ -1065,14 +1110,23 @@ export const LoadControlModule: React.FC<Props> = ({
     const dist3 = isAirbus ? d.distA3 || '0' : d.distB3 || '0';
     const dist4 = isAirbus ? d.distA4 || '0' : d.distB4 || '0';
     const dist5 = isAirbus ? d.distA5 || '0' : '0';
+    const dist11 = d.distCpt11 || '0';
+    const dist12 = d.distCpt12 || '0';
+    const dist13 = d.distCpt13 || '0';
+    const dist41 = d.distCpt41 || '0';
+    const dist42 = d.distCpt42 || '0';
+    const dist43 = d.distCpt43 || '0';
 
-    const cleanRawReg = d.acRegSuffix.toUpperCase().replace(/^(S2-|HS-|PK-)/, '');
+    const cleanRawReg = d.acRegSuffix.toUpperCase().replace(/^(S2-|HS-|PK-|9H-|TC-)/, '');
     let finalAcRegLdm = `S2${cleanRawReg}`;
     if (['PKBBG', 'BBG'].includes(cleanRawReg)) finalAcRegLdm = 'PKBBG';
     else if (['PKBBH', 'BBH'].includes(cleanRawReg)) finalAcRegLdm = 'PKBBH';
     else if (['9HSAU', 'SAU'].includes(cleanRawReg)) finalAcRegLdm = '9HSAU';
     else if (['HSSXA', 'SXA'].includes(cleanRawReg)) finalAcRegLdm = 'HSSXA';
+    else if (['TCSPR', 'SPR'].includes(cleanRawReg)) finalAcRegLdm = 'TCSPR';
+    else if (['TCSPH', 'SPH'].includes(cleanRawReg)) finalAcRegLdm = 'TCSPH';
 
+    const isTc737 = ['TCSPR', 'SPR', 'TCSPH', 'SPH'].includes(cleanRawReg);
     const seatConfig = getSeatConfig(cleanRawReg);
     const dist2Val = finalAcRegLdm.includes('SXA') ? '00' : dist2;
 
@@ -1159,7 +1213,9 @@ export const LoadControlModule: React.FC<Props> = ({
         const iStr = pad2(d.paxInfant);
 
         // Hold distribution with trailing dots: e.g. 1/0.2/2000.3/2200.4/0.
-        const holdDists = isAirbus
+        const holdDists = isTc737
+          ? `11/${dist11}.12/${dist12}.13/${dist13}.41/${dist41}.42/${dist42}.43/${dist43}.`
+          : isAirbus
           ? `1/${dist1}.2/${dist2Val}.3/${dist3}.4/${dist4}.5/${dist5}.`
           : `1/${dist1}.2/${dist2}.3/${dist3}.4/${dist4}.`;
 
@@ -1193,7 +1249,14 @@ export const LoadControlModule: React.FC<Props> = ({
         };
 
         const cptLines: string[] = [];
-        if (isAirbus) {
+        if (isTc737) {
+          cptLines.push(getCptLine(11, dist11));
+          cptLines.push(getCptLine(12, dist12));
+          cptLines.push(getCptLine(13, dist13));
+          cptLines.push(getCptLine(41, dist41));
+          cptLines.push(getCptLine(42, dist42));
+          cptLines.push(getCptLine(43, dist43));
+        } else if (isAirbus) {
           cptLines.push(getCptLine(1, dist1));
           cptLines.push(getCptLine(2, dist2));
           cptLines.push(getCptLine(3, dist3));
@@ -1223,7 +1286,9 @@ export const LoadControlModule: React.FC<Props> = ({
       case 'RUH':
       case 'JED': {
         const targetStn = dest;
-        const dists = isAirbus
+        const dists = isTc737
+          ? `.11/${dist11}.12/${dist12}.13/${dist13}.41/${dist41}.42/${dist42}.43/${dist43}`
+          : isAirbus
           ? `.1/${dist1}.2/${dist2Val}.3/${dist3}.4/${dist4}.5/${dist5}`
           : `.1/${dist1}.2/${dist2}.3/${dist3}.4/${dist4}`;
 
@@ -1255,7 +1320,9 @@ export const LoadControlModule: React.FC<Props> = ({
       }
 
       case 'DOH': {
-        const dists = isAirbus
+        const dists = isTc737
+          ? `.11/${dist11}.12/${dist12}.13/${dist13}.41/${dist41}.42/${dist42}.43/${dist43}`
+          : isAirbus
           ? `.1/${dist1}.2/${dist2Val}.3/${dist3}.4/${dist4}.5/${dist5}`
           : `.1/${dist1}.2/${dist2}.3/${dist3}.4/${dist4}`;
 
@@ -1271,7 +1338,9 @@ export const LoadControlModule: React.FC<Props> = ({
       }
 
       case 'MCT': {
-        const distsMct = isAirbus
+        const distsMct = isTc737
+          ? `.11/${dist11}.12/${dist12}.13/${dist13}.41/${dist41}.42/${dist42}.43/${dist43}`
+          : isAirbus
           ? `.1/${dist1}.2/${dist2Val}.3/${dist3}.4/${dist4}.5/${dist5}`
           : `.1/${dist1}.2/${dist2}.3/${dist3}.4/${dist4}`;
 
@@ -1307,7 +1376,9 @@ export const LoadControlModule: React.FC<Props> = ({
         if (crewBagSiLine) siLines.push(crewBagSiLine);
         if (comailSiLine) siLines.push(comailSiLine);
 
-        const distsCCU = isAirbus
+        const distsCCU = isTc737
+          ? `.11/${dist11}.12/${dist12}.13/${dist13}.41/${dist41}.42/${dist42}.43/${dist43}`
+          : isAirbus
           ? `.1/${dist1}.2/${dist2Val}.3/${dist3}.4/${dist4}.5/${dist5}`
           : `.1/${dist1}.2/${dist2}.3/${dist3}.4/${dist4}`;
 
@@ -1343,7 +1414,7 @@ export const LoadControlModule: React.FC<Props> = ({
       return;
     }
 
-    const cleanRawReg = formData.acRegSuffix.toUpperCase().replace(/^(S2-|HS-|PK-)/, '');
+    const cleanRawReg = formData.acRegSuffix.toUpperCase().replace(/^(S2-|HS-|PK-|9H-|TC-)/, '');
     const departureMsg = buildDepartureMessage(formData, userInfo);
     const ldmText = generateLdmForDestination(formData, userInfo);
     const mvtText = buildMvtMessage(formData, userInfo);
@@ -1444,6 +1515,12 @@ export const LoadControlModule: React.FC<Props> = ({
         b2: formData.distB2,
         b3: formData.distB3,
         b4: formData.distB4,
+        cpt11: formData.distCpt11,
+        cpt12: formData.distCpt12,
+        cpt13: formData.distCpt13,
+        cpt41: formData.distCpt41,
+        cpt42: formData.distCpt42,
+        cpt43: formData.distCpt43,
         a1: formData.distA1,
         a2: formData.distA2,
         a3: formData.distA3,
@@ -1596,13 +1673,35 @@ export const LoadControlModule: React.FC<Props> = ({
     loadController: formData.loadController,
     paxHandling: formData.paxHandling,
     remarks: formData.remarks,
+    dist: {
+      b1: formData.distB1,
+      b2: formData.distB2,
+      b3: formData.distB3,
+      b4: formData.distB4,
+      cpt11: formData.distCpt11,
+      cpt12: formData.distCpt12,
+      cpt13: formData.distCpt13,
+      cpt41: formData.distCpt41,
+      cpt42: formData.distCpt42,
+      cpt43: formData.distCpt43,
+      a1: formData.distA1,
+      a2: formData.distA2,
+      a3: formData.distA3,
+      a4: formData.distA4,
+      a5: formData.distA5,
+      atrFwr: formData.distAtrFwr,
+      atrFwl: formData.distAtrFwl,
+      atrAft: formData.distAtrAft,
+    },
     status: formData.status,
     totalWeight: formData.totalWeight,
   };
 
-  const isSpecialReg = ['PKBBG', 'BBG', 'PKBBH', 'BBH', '9HSAU', 'SAU', 'HSSXA', 'SXA'].includes(
-    formData.acRegSuffix.toUpperCase().replace(/^(S2-|HS-|PK-)/, '')
+  const cleanAcRegForCheck = formData.acRegSuffix.toUpperCase().replace(/^(S2-|HS-|PK-|9H-|TC-)/, '');
+  const isSpecialReg = ['PKBBG', 'BBG', 'PKBBH', 'BBH', '9HSAU', 'SAU', 'HSSXA', 'SXA', 'TCSPR', 'SPR', 'TCSPH', 'SPH'].includes(
+    cleanAcRegForCheck
   );
+  const isTc737Reg = ['TCSPR', 'SPR', 'TCSPH', 'SPH'].includes(cleanAcRegForCheck);
 
   const handlePrintReport = (target: 'departure' | 'arrival') => {
     document.body.setAttribute('data-print-target', target);
@@ -2044,6 +2143,8 @@ export const LoadControlModule: React.FC<Props> = ({
                       <option value="BBG" />
                       <option value="BBH" />
                       <option value="SAU" />
+                      <option value="SPR" />
+                      <option value="SPH" />
                     </datalist>
                   </div>
                 </div>
@@ -2790,7 +2891,54 @@ export const LoadControlModule: React.FC<Props> = ({
                     <span>CARGO HOLD DISTRIBUTION ({formData.acType || 'DETECTION REQUIRED'})</span>
                   </span>
 
-                  {formData.acType.includes('BOEING') && (
+                  {isTc737Reg && (
+                    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
+                      <input
+                        type="number"
+                        placeholder="CPT 11"
+                        value={formData.distCpt11}
+                        onChange={(e) => setFormData({ ...formData, distCpt11: e.target.value })}
+                        className="p-2 rounded bg-[#040812] border border-cyan-900/80 text-[#00f0ff] text-sm text-center font-mono"
+                      />
+                      <input
+                        type="number"
+                        placeholder="CPT 12"
+                        value={formData.distCpt12}
+                        onChange={(e) => setFormData({ ...formData, distCpt12: e.target.value })}
+                        className="p-2 rounded bg-[#040812] border border-cyan-900/80 text-[#00f0ff] text-sm text-center font-mono"
+                      />
+                      <input
+                        type="number"
+                        placeholder="CPT 13"
+                        value={formData.distCpt13}
+                        onChange={(e) => setFormData({ ...formData, distCpt13: e.target.value })}
+                        className="p-2 rounded bg-[#040812] border border-cyan-900/80 text-[#00f0ff] text-sm text-center font-mono"
+                      />
+                      <input
+                        type="number"
+                        placeholder="CPT 41"
+                        value={formData.distCpt41}
+                        onChange={(e) => setFormData({ ...formData, distCpt41: e.target.value })}
+                        className="p-2 rounded bg-[#040812] border border-cyan-900/80 text-[#00f0ff] text-sm text-center font-mono"
+                      />
+                      <input
+                        type="number"
+                        placeholder="CPT 42"
+                        value={formData.distCpt42}
+                        onChange={(e) => setFormData({ ...formData, distCpt42: e.target.value })}
+                        className="p-2 rounded bg-[#040812] border border-cyan-900/80 text-[#00f0ff] text-sm text-center font-mono"
+                      />
+                      <input
+                        type="number"
+                        placeholder="CPT 43"
+                        value={formData.distCpt43}
+                        onChange={(e) => setFormData({ ...formData, distCpt43: e.target.value })}
+                        className="p-2 rounded bg-[#040812] border border-cyan-900/80 text-[#00f0ff] text-sm text-center font-mono"
+                      />
+                    </div>
+                  )}
+
+                  {formData.acType.includes('BOEING') && !isTc737Reg && (
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                       <input
                         type="number"

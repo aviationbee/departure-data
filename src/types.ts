@@ -117,6 +117,12 @@ export interface FlightFormData {
     atrFwr?: string;
     atrFwl?: string;
     atrAft?: string;
+    cpt11?: string;
+    cpt12?: string;
+    cpt13?: string;
+    cpt41?: string;
+    cpt42?: string;
+    cpt43?: string;
   };
 }
 

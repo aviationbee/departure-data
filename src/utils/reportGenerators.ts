@@ -159,8 +159,19 @@ USBA-${(user.usbaId || 'N/A').toUpperCase()} II DAC APT II`;
   const dist3 = isAirbus ? (dist.a3 || '0') : (dist.b3 || '0');
   const dist4 = isAirbus ? (dist.a4 || '0') : (dist.b4 || '0');
   const dist5 = isAirbus ? (dist.a5 || '0') : '0';
+  const dist11 = dist.cpt11 || '0';
+  const dist12 = dist.cpt12 || '0';
+  const dist13 = dist.cpt13 || '0';
+  const dist41 = dist.cpt41 || '0';
+  const dist42 = dist.cpt42 || '0';
+  const dist43 = dist.cpt43 || '0';
 
-  const cleanRegForConfig = regLdm.replace(/^S2/, '').replace(/^PK/, '').replace(/^9H/, '');
+  const cleanRegForConfig = regLdm
+    .replace(/^S2/, '')
+    .replace(/^PK/, '')
+    .replace(/^9H/, '')
+    .replace(/^TC/, '');
+  const isTc737 = ['SPR', 'SPH'].includes(cleanRegForConfig);
   const seatConfig = getSeatConfig(cleanRegForConfig || data.acRegSuffix);
 
   const siLines: string[] = [];
@@ -219,6 +230,17 @@ USBA-${(user.usbaId || 'N/A').toUpperCase()} II DAC APT II`;
           `CPT5- ${getCptLineDoh(5)}\n\n` +
           `${destination} FRE 0 POS 0 BAG ${data.baggagePcs || '0'} PCS /${data.baggageWeight || '0'} KGS EQP 0 TRA 0\n` +
           `${destination} FRE 0 POS 0 CGO ${data.cargoPcs || '0'} PCS/ ${data.cargoWeight || '0'} KGS EQP 0 TRA 0\n`;
+      } else if (isTc737) {
+        ldm = `LDM\nBS${data.flightNoSuffix}/${formatDate(data.date, 'DDMONYY')}.${regLdm}.${seatConfig}.${data.configure}\n` +
+          `-${destination}.${data.paxMale || '00'}/${data.paxFemale || '00'}/${data.paxChild || '00'}/${data.paxInfant || '00'}.T.${totalLoad}.11/${dist11}.12/${dist12}.13/${dist13}.41/${dist41}.42/${dist42}.43/${dist43}.PAX.00/${data.paxTotal || '000'}.PAD/0/0\n` +
+          `CPT11- ${parseInt(dist11, 10) > 0 ? 'BAG/CGO BY' : 'NIL'}\n` +
+          `CPT12- ${parseInt(dist12, 10) > 0 ? 'BAG/CGO BY' : 'NIL'}\n` +
+          `CPT13- ${parseInt(dist13, 10) > 0 ? 'BAG/CGO BY' : 'NIL'}\n` +
+          `CPT41- ${parseInt(dist41, 10) > 0 ? 'BAG/CGO BY' : 'NIL'}\n` +
+          `CPT42- ${parseInt(dist42, 10) > 0 ? 'BAG/CGO BY' : 'NIL'}\n` +
+          `CPT43- ${parseInt(dist43, 10) > 0 ? 'BAG/CGO BY' : 'NIL'}\n\n` +
+          `${destination} FRE 0 POS 0 BAG ${data.baggagePcs || '0'} PCS /${data.baggageWeight || '0'} KGS EQP 0 TRA 0\n` +
+          `${destination} FRE 0 POS 0 CGO ${data.cargoPcs || '0'} PCS/ ${data.cargoWeight || '0'} KGS EQP 0 TRA 0\n`;
       } else {
         ldm = `LDM\nBS${data.flightNoSuffix}/${formatDate(data.date, 'DDMONYY')}.${regLdm}.${seatConfig}.${data.configure}\n` +
           `-${destination}.${data.paxMale || '00'}/${data.paxFemale || '00'}/${data.paxChild || '00'}/${data.paxInfant || '00'}.T.${totalLoad}.1/${dist1}.2/${dist2}.3/${dist3}.4/${dist4}.PAX.00/${data.paxTotal || '000'}.PAD/0/0\n` +
@@ -251,7 +273,9 @@ USBA-${(user.usbaId || 'N/A').toUpperCase()} II DAC APT II`;
       const cStr = pad2(data.paxChild);
       const iStr = pad2(data.paxInfant);
 
-      const holdDists = isAirbus
+      const holdDists = isTc737
+        ? `11/${dist11}.12/${dist12}.13/${dist13}.41/${dist41}.42/${dist42}.43/${dist43}.`
+        : isAirbus
         ? `1/${dist1}.2/${dist2}.3/${dist3}.4/${dist4}.5/${dist5}.`
         : `1/${dist1}.2/${dist2}.3/${dist3}.4/${dist4}.`;
 
@@ -282,7 +306,14 @@ USBA-${(user.usbaId || 'N/A').toUpperCase()} II DAC APT II`;
       };
 
       const cptLines: string[] = [];
-      if (isAirbus) {
+      if (isTc737) {
+        cptLines.push(getCptLine(11, dist11));
+        cptLines.push(getCptLine(12, dist12));
+        cptLines.push(getCptLine(13, dist13));
+        cptLines.push(getCptLine(41, dist41));
+        cptLines.push(getCptLine(42, dist42));
+        cptLines.push(getCptLine(43, dist43));
+      } else if (isAirbus) {
         cptLines.push(getCptLine(1, dist1));
         cptLines.push(getCptLine(2, dist2));
         cptLines.push(getCptLine(3, dist3));
@@ -308,7 +339,9 @@ USBA-${(user.usbaId || 'N/A').toUpperCase()} II DAC APT II`;
 
     case 'MCT': {
       let loadLineMct = '';
-      if (regLdm.includes('AL')) {
+      if (isTc737) {
+        loadLineMct = `-${destination}.${data.paxMale || '00'}/${data.paxFemale || '00'}/${data.paxChild || '00'}/${data.paxInfant || '00'}.T.${totalLoad}.11/${dist11}.12/${dist12}.13/${dist13}.41/${dist41}.42/${dist42}.43/${dist43}.PAX.00/${data.paxTotal || '000'}.PAD/0/0`;
+      } else if (regLdm.includes('AL')) {
         loadLineMct = `-${destination}.${data.paxMale || '00'}/${data.paxFemale || '00'}/${data.paxChild || '00'}/${data.paxInfant || '00'}.T.${totalLoad}.1/${dist1}.2/${dist2}.3/${dist3}.4/${dist4}.5/${dist5}.PAX.00/${data.paxTotal || '000'}.PAD/0/0`;
       } else {
         loadLineMct = `-${destination}.${data.paxMale || '00'}/${data.paxFemale || '00'}/${data.paxChild || '00'}/${data.paxInfant || '00'}.T.${totalLoad}.1/${dist1}.2/${dist2}.3/${dist3}.4/${dist4}.PAX.00/${data.paxTotal || '000'}.PAD/0/0`;
@@ -342,7 +375,9 @@ USBA-${(user.usbaId || 'N/A').toUpperCase()} II DAC APT II`;
       }
       const wcStringRuh = wcLinesRuh.join('\n');
 
-      const dists = isAirbus
+      const dists = isTc737
+        ? `.11/${dist11}.12/${dist12}.13/${dist13}.41/${dist41}.42/${dist42}.43/${dist43}`
+        : isAirbus
         ? `.1/${dist1}.2/${dist2}.3/${dist3}.4/${dist4}.5/${dist5}`
         : `.1/${dist1}.2/${dist2}.3/${dist3}.4/${dist4}`;
 
@@ -372,7 +407,9 @@ USBA-${(user.usbaId || 'N/A').toUpperCase()} II DAC APT II`;
       if (crewBagSiLine) siLines.push(crewBagSiLine);
       if (comailSiLine) siLines.push(comailSiLine);
 
-      const distsCCU = isAirbus
+      const distsCCU = isTc737
+        ? `.11/${dist11}.12/${dist12}.13/${dist13}.41/${dist41}.42/${dist42}.43/${dist43}`
+        : isAirbus
         ? `.1/${dist1}.2/${dist2}.3/${dist3}.4/${dist4}.5/${dist5}`
         : `.1/${dist1}.2/${dist2}.3/${dist3}.4/${dist4}`;
 
@@ -404,7 +441,9 @@ USBA-${(user.usbaId || 'N/A').toUpperCase()} II DAC APT II`;
       if (crewBagSiLine) siLines.push(crewBagSiLine);
       if (comailSiLine) siLines.push(comailSiLine);
 
-      const distsDefault = isAirbus
+      const distsDefault = isTc737
+        ? `.11/${dist11}.12/${dist12}.13/${dist13}.41/${dist41}.42/${dist42}.43/${dist43}`
+        : isAirbus
         ? `.1/${dist1}.2/${dist2}.3/${dist3}.4/${dist4}.5/${dist5}`
         : `.1/${dist1}.2/${dist2}.3/${dist3}.4/${dist4}`;
 

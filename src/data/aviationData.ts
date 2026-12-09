@@ -25,6 +25,8 @@ export const AIRCRAFT_DATABASE: { [reg: string]: AircraftInfo } = {
   ALD: { regSuffix: 'ALD', fullReg: 'S2-ALD', type: 'AIRBUS 330', seat: 436, configNote: 'ALL ECONOMY' },
   SXA: { regSuffix: 'SXA', fullReg: 'HS-SXA', type: 'AIRBUS 320', seat: 180, configNote: 'ALL ECONOMY' },
   BBG: { regSuffix: 'BBG', fullReg: 'PK-BBG', type: 'BOEING 737', seat: 186, configNote: 'ALL ECONOMY' },
+  SPR: { regSuffix: 'SPR', fullReg: 'TC-SPR', type: 'BOEING 737', seat: 189, configNote: 'ALL ECONOMY' },
+  SPH: { regSuffix: 'SPH', fullReg: 'TC-SPH', type: 'BOEING 737', seat: 189, configNote: 'ALL ECONOMY' },
 };
 
 export const AC_REG_KEYS = Object.keys(AIRCRAFT_DATABASE);
@@ -139,7 +141,14 @@ export const COMMON_DELAY_REASONS = [
 ];
 
 export function getAircraftDetails(regInput: string): AircraftInfo {
-  const clean = regInput.trim().toUpperCase().replace(/^(S2-|HS-|PK-)/, '');
+  const clean = regInput
+    .trim()
+    .toUpperCase()
+    .replace(/^(S2-|HS-|PK-|9H-|TC-)/, '')
+    .replace(/^PK(?=BB[GH]$)/, '')
+    .replace(/^HS(?=SXA$)/, '')
+    .replace(/^9H(?=SAU$)/, '')
+    .replace(/^TC(?=SP[RH]$)/, '');
   if (AIRCRAFT_DATABASE[clean]) {
     return AIRCRAFT_DATABASE[clean];
   }

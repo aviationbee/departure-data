@@ -17,6 +17,7 @@ import {
 } from 'firebase/firestore';
 import firebaseConfig from '../firebase-applet-config.json';
 import { FlightFormData, UserInfo } from './types';
+import { getRegistrationDetails } from './data/aviationData';
 
 // Suppress internal @firebase/firestore transient connection timeout warnings
 setLogLevel('silent');
@@ -300,7 +301,7 @@ export function isLoadControlReport(r: StoredFlightReport): boolean {
   if (raw?.ldmRawData || (r as any).ldmRawData) return true;
   if (raw?.docIn !== undefined || (r as any).docIn !== undefined) return true;
   if (raw?.boardingGate !== undefined && raw?.boardingGate !== '') return true;
-  if (raw?.dist?.b1 || raw?.dist?.a1 || raw?.dist?.atrFwr || raw?.distB1 || raw?.baggageComNo) return true;
+  if (raw?.dist?.b1 || raw?.dist?.a1 || raw?.dist?.cpt11 || raw?.dist?.atrFwr || raw?.distB1 || raw?.distCpt11 || raw?.baggageComNo) return true;
   if (
     r.route &&
     /^(SPD|CXB|CGP|RJH|JSR|BZL|ZYL)-(DXB|SHJ|AUH|RUH|JED|MLE|BKK|MCT|DOH|CCU|MAA|CAN|SIN|KUL)$/i.test(
@@ -361,7 +362,7 @@ export function reconstructFormDataFromStoredReport(r: StoredFlightReport): Flig
     date: r.date || new Date().toISOString().split('T')[0],
     flightNoSuffix: (r.flightNo || '').replace(/^BS-/i, ''),
     route: r.route || '',
-    acRegSuffix: (r.acReg || '').replace(/^S2-/i, ''),
+    acRegSuffix: (r.acReg || '').replace(/^(S2-|HS-|PK-|9H-|TC-)/i, ''),
     acType: r.acType || '',
     captain: r.captain || '',
     configure: r.configure || '',
@@ -445,6 +446,7 @@ export async function saveFlightReportToCloud(
     Boolean((formData as any)?.ldmRawData) ||
     Boolean((formData as any)?.boardingGate) ||
     Boolean((formData as any)?.dist?.b1) ||
+    Boolean((formData as any)?.dist?.cpt11) ||
     Boolean((formData as any)?.dist?.atrFwr);
   const detectedSource: 'load-control' | 'standard' = isLc ? 'load-control' : (sourceModule || 'standard');
   const docId = isLc
@@ -461,7 +463,7 @@ export async function saveFlightReportToCloud(
     flightNo,
     sourceModule: detectedSource,
     route: formData.route || '',
-    acReg: formData.acRegSuffix ? `S2-${formData.acRegSuffix}` : '',
+    acReg: formData.acRegSuffix ? getRegistrationDetails(formData.acRegSuffix).display : '',
     acType: formData.acType || '',
     captain: formData.captain || '',
     configure: formData.configure || '',

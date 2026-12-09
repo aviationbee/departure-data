@@ -661,7 +661,7 @@ export default function App() {
 
   // Handle Reg Change -> auto AC Type only (leave CONFIGURE / CREW COUNT watermark as "2/2")
   const handleRegChange = (val: string) => {
-    const upper = val.toUpperCase().trim().replace(/^(S2-|HS-|PK-)/, '').slice(0, 3);
+    const upper = val.toUpperCase().trim().replace(/^(S2-|HS-|PK-|9H-|TC-)/, '').slice(0, 3);
     const details = getAircraftDetails(upper);
     setFormData((prev) => ({
       ...prev,
