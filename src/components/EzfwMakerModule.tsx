@@ -806,93 +806,26 @@ export const EzfwMakerModule: React.FC<Props> = ({
     showToast('NEW EZFW REPORT READY');
   };
 
-  // --- EXPORT HTML REPORT (DOWNLOAD PDF / HTML) ---
-  const getReportHeaderHTML = () => {
-    const sess = session || 'SESSION';
-    const dVal = flightDate || 'DATE';
-    return `
-    <div class="report-header" style="text-align:center; margin-bottom: 30px; font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; color: #0b2265; position: relative; padding-bottom: 15px; border-bottom: 3px double #0b2265;">
-        <div style="display: inline-block; vertical-align: middle; margin-right: 15px;">
-            <span style="font-size: 38px; font-weight: 900; letter-spacing: 2px; color: #0b2265; text-transform: uppercase;">US-BANGLA AIRLINES</span>
-        </div>
-        <div style="font-size: 14px; color: #e11a22; font-weight: bold; letter-spacing: 4px; margin-top: 5px; text-transform: uppercase;">LOAD CONTROL DEPARTMENT</div>
-        <h2 style="margin: 15px 0 5px 0; font-size: 20px; font-weight: 700; color: #333; text-transform: uppercase; background: #f4f6f9; display: inline-block; padding: 6px 20px; border-radius: 20px; border: 1px solid #ddd;">
-            EZFW REPORT FOR ${sess}
-        </h2>
-        <div style="margin-top: 8px; font-size: 15px; color: #555; font-weight: 600;">DATE: <span style="color: #0b2265;">${dVal}</span></div>
-    </div>`;
-  };
-
-  const getReportFooterHTML = () => {
-    return `
-    <div style="display: flex; justify-content: space-between; align-items: stretch; margin-top: 40px; width: 100%; font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;">
-        <div style="background: #fff5f5; color: #c53030; padding: 20px; border-left: 5px solid #e11a22; font-weight: bold; font-size: 13px; max-width: 55%; border-radius: 4px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); display: flex; align-items: center;">
-            <div>
-                <span style="font-size: 14px; text-transform: uppercase; color: #e11a22; display: block; margin-bottom: 5px;">⚠️ Verification Alert</span>
-                NOTE: PLEASE CROSS-CHECK WITH THE DUTY LOAD CONTROLLER FOR THE ACTUAL ZERO FUEL WEIGHT (ZFW) BEFORE DEPARTURE.
-            </div>
-        </div>
-        <div style="background: linear-gradient(135deg, #0b2265 0%, #1a365d 100%); color: white; padding: 20px; border-radius: 6px; text-align: center; min-width: 260px; box-shadow: 0 4px 10px rgba(11,34,101,0.15);">
-            <p style="margin: 0; font-size: 10px; font-weight: 700; letter-spacing: 2px; color: #9bb1ff; text-transform: uppercase;">REPORT PREPARED BY</p>
-            <h3 style="margin: 8px 0 4px 0; font-size: 18px; font-weight: 800; text-transform: uppercase; letter-spacing: 1px; color: #fff;">${officerName}</h3>
-            <p style="margin: 0 0 8px 0; font-size: 12px; font-weight: 700; color: #fbbf24; letter-spacing: 1px; text-transform: uppercase;">ID: ${formattedUsbaId}</p>
-            <div style="display: inline-block; height: 1px; width: 40px; background: #e11a22; margin-bottom: 8px;"></div>
-            <p style="margin: 0; font-size: 11px; font-weight: 600; color: #cbd5e1; text-transform: uppercase; letter-spacing: 1px;">LOAD CONTROL OFFICER</p>
-        </div>
-    </div>`;
-  };
-
-  const getReportTableHTML = () => {
-    const headerCells = ['REG', 'FLT NO', 'ORG', 'DES', 'ADT', 'CHD', 'INF', 'BAG', 'CGO', 'ULD', 'PMC', 'EZFW', 'STATUS']
-      .map(
-        (h) =>
-          `<th style="border: 1px solid #0b2265; padding: 12px 10px; text-align: center; font-size: 14px; font-weight: 700; background-color: #0b2265; color: #ffffff; text-transform: uppercase; letter-spacing: 0.5px;">${h}</th>`
-      )
-      .join('');
-
-    const bodyRows = tableData
-      .map((row) => {
-        const fltNum = parseInt(row.fltNo.replace(/\D/g, ''), 10);
-        const rowBg = !isNaN(fltNum) && fltNum % 2 === 0 ? '#bae6fd' : '#ffffff';
-        const statusHtml = row.isLimitCrossed
-          ? '<span style="background-color: #fee2e2; color: #ef4444; padding: 6px 12px; border-radius: 12px; font-weight: bold; font-size: 13px;">LIMIT CROSSED</span>'
-          : '<span style="background-color: #dcfce7; color: #22c55e; padding: 6px 12px; border-radius: 12px; font-weight: bold; font-size: 13px;">WITHIN LIMIT</span>';
-
-        const tdStyle = 'border: 1px solid #e2e8f0; padding: 12px 10px; text-align: center; font-size: 14px; font-weight: bold;';
-        return `<tr style="background-color: ${rowBg};">
-          <td style="${tdStyle}">${row.reg}</td>
-          <td style="${tdStyle}">${row.fltNo}</td>
-          <td style="${tdStyle}">${row.origin}</td>
-          <td style="${tdStyle}">${row.dest}</td>
-          <td style="${tdStyle}">${row.adult}</td>
-          <td style="${tdStyle}">${row.child}</td>
-          <td style="${tdStyle}">${row.infant}</td>
-          <td style="${tdStyle}">${row.bag}</td>
-          <td style="${tdStyle}">${row.cgo}</td>
-          <td style="${tdStyle}">${row.uld}</td>
-          <td style="${tdStyle}">${row.pmc}</td>
-          <td style="${tdStyle} color: ${row.isLimitCrossed ? '#ef4444' : '#1e293b'};">${row.ezfw}</td>
-          <td style="${tdStyle}">${statusHtml}</td>
-        </tr>`;
-      })
-      .join('');
-
-    return `<table style="width: 100%; border-collapse: collapse; color: #1e293b; font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05);">
-      <thead><tr>${headerCells}</tr></thead>
-      <tbody>${bodyRows}</tbody>
-    </table>`;
-  };
-
+  // --- EXPORT HTML / PRINTABLE PDF REPORT (SAME DESIGN AS JPG) ---
   const downloadTable = () => {
-    const header = getReportHeaderHTML();
-    const footer = getReportFooterHTML();
-    const table = getReportTableHTML();
-    const blob = new Blob(
-      [
-        `<html><head><title>EZFW REPORT</title><style>body { font-family: 'Helvetica Neue', Arial, sans-serif; padding: 40px; background-color: #fff; text-transform: uppercase; }</style></head><body>${header}${table}${footer}</body></html>`,
-      ],
-      { type: 'text/html' }
-    );
+    const cardMarkup = exportCardRef.current ? exportCardRef.current.outerHTML : '';
+    const htmlDoc = `<!doctype html>
+<html>
+<head>
+  <meta charset="UTF-8" />
+  <title>ZFW REPORT - ${flightDate}</title>
+  <style>
+    * { box-sizing: border-box; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+    body { margin: 0; padding: 20px; background: #eef6ff; display: flex; justify-content: center; font-family: 'Segoe UI', 'Helvetica Neue', Helvetica, Arial, sans-serif; }
+    @media print {
+      @page { size: A4 landscape; margin: 6mm; }
+      body { padding: 0; background: #eef6ff; }
+    }
+  </style>
+</head>
+<body>${cardMarkup}</body>
+</html>`;
+    const blob = new Blob([htmlDoc], { type: 'text/html' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
@@ -1656,7 +1589,8 @@ export const EzfwMakerModule: React.FC<Props> = ({
                 </thead>
                 <tbody>
                   {tableData.map((row, idx) => {
-                    const rowBg = idx % 2 === 0 ? '#ffffff' : '#e7f2fe';
+                    const fltNum = parseInt(row.fltNo.replace(/\D/g, ''), 10);
+                    const rowBg = !isNaN(fltNum) && fltNum % 2 === 0 ? '#ffffff' : '#bae6fd';
                     const isLast = idx === tableData.length - 1;
                     const tdStyle: React.CSSProperties = {
                       padding: '8px 7px',
@@ -1664,8 +1598,8 @@ export const EzfwMakerModule: React.FC<Props> = ({
                       fontSize: '14px',
                       fontWeight: 700,
                       color: '#0b2545',
-                      borderBottom: isLast ? 'none' : '1px solid #cbdcf0',
-                      borderRight: '1px solid #e2ecf7',
+                      borderBottom: isLast ? 'none' : '1px solid #93c5fd',
+                      borderRight: '1px solid rgba(147, 197, 253, 0.55)',
                     };
                     return (
                       <tr key={idx} style={{ backgroundColor: rowBg }}>
