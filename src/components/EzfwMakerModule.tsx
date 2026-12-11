@@ -1388,7 +1388,7 @@ export const EzfwMakerModule: React.FC<Props> = ({
         </div>
       )}
 
-      {/* OFFSCREEN WHITE-CARD RENDERER FOR CLEAN JPG EXPORT */}
+      {/* OFFSCREEN AVIATION-BRANDED CARD RENDERER FOR HD JPG EXPORT */}
       <div
         aria-hidden="true"
         className="fixed -left-[99999px] top-0 pointer-events-none"
@@ -1396,270 +1396,593 @@ export const EzfwMakerModule: React.FC<Props> = ({
         <div
           ref={exportCardRef}
           style={{
-            width: '1050px',
-            padding: '45px',
-            backgroundColor: '#ffffff',
-            fontFamily: "'Helvetica Neue', Helvetica, Arial, sans-serif",
+            width: '1080px',
+            backgroundColor: '#eef6ff',
+            backgroundImage: 'linear-gradient(180deg, #e7f2fe 0%, #f5f9ff 45%, #e6f2fc 100%)',
+            fontFamily: "'Segoe UI', 'Helvetica Neue', Helvetica, Arial, sans-serif",
             textTransform: 'uppercase',
-            color: '#1e293b',
+            color: '#0b2545',
+            position: 'relative',
+            overflow: 'hidden',
+            display: 'flex',
+            flexDirection: 'column',
+            justifyContent: 'space-between',
           }}
         >
-          {/* Header */}
+          {/* TOP HEADER WITH AVIATION SWASHES & TERMINAL/TOWER SKYLINE */}
           <div
             style={{
-              textAlign: 'center',
-              marginBottom: '30px',
-              color: '#0b2265',
-              paddingBottom: '15px',
-              borderBottom: '3px double #0b2265',
+              position: 'relative',
+              padding: '30px 36px 20px 36px',
+              background: 'linear-gradient(180deg, #dbeafe 0%, #eff6ff 55%, #f5faff 100%)',
+              overflow: 'hidden',
             }}
           >
-            <div>
-              <span
+            {/* Top-Left Navy & Cyan Curved Wing Swashes */}
+            <svg
+              viewBox="0 0 360 220"
+              style={{
+                position: 'absolute',
+                top: 0,
+                left: 0,
+                width: '340px',
+                height: '210px',
+                pointerEvents: 'none',
+              }}
+            >
+              <path
+                d="M0,0 L310,0 C210,30 115,95 0,210 Z"
+                fill="#2b8be6"
+                opacity="0.75"
+              />
+              <path
+                d="M0,0 L265,0 C170,22 85,78 0,180 Z"
+                fill="#03265c"
+              />
+              <path
+                d="M0,150 C50,95 110,48 195,18 C115,58 55,112 0,185 Z"
+                fill="#60a5fa"
+                opacity="0.7"
+              />
+            </svg>
+
+            {/* Top-Right Soft Clouds + Airport Terminal & ATC Tower Silhouette */}
+            <svg
+              viewBox="0 0 480 210"
+              style={{
+                position: 'absolute',
+                top: 0,
+                right: 0,
+                width: '470px',
+                height: '210px',
+                pointerEvents: 'none',
+              }}
+            >
+              {/* Soft bright clouds */}
+              <ellipse cx="320" cy="48" rx="110" ry="26" fill="#ffffff" opacity="0.75" />
+              <ellipse cx="240" cy="70" rx="85" ry="20" fill="#ffffff" opacity="0.65" />
+              <ellipse cx="410" cy="65" rx="95" ry="24" fill="#ffffff" opacity="0.7" />
+              {/* ATC Control Tower */}
+              <g opacity="0.34" fill="#2b5d94">
+                <rect x="378" y="8" width="2.5" height="16" />
+                <rect x="366" y="24" width="26" height="5" rx="1" />
+                <polygon points="354,29 404,29 396,46 362,46" />
+                <rect x="360" y="46" width="38" height="6" rx="1" />
+                <rect x="370" y="52" width="18" height="84" />
+                <rect x="364" y="90" width="30" height="4" />
+              </g>
+              {/* Curved Airport Terminal Building */}
+              <g opacity="0.32" fill="#2b5d94">
+                <path d="M135,190 Q310,105 480,126 L480,196 L135,196 Z" fill="#5b8ec9" opacity="0.55" />
+                <path d="M150,194 Q315,122 480,140 L480,205 L150,205 Z" />
+                {/* Terminal glass mullions */}
+                <line x1="210" y1="168" x2="210" y2="205" stroke="#eff6ff" strokeWidth="2" />
+                <line x1="245" y1="158" x2="245" y2="205" stroke="#eff6ff" strokeWidth="2" />
+                <line x1="280" y1="150" x2="280" y2="205" stroke="#eff6ff" strokeWidth="2" />
+                <line x1="315" y1="145" x2="315" y2="205" stroke="#eff6ff" strokeWidth="2" />
+                <line x1="350" y1="142" x2="350" y2="205" stroke="#eff6ff" strokeWidth="2" />
+                <line x1="385" y1="141" x2="385" y2="205" stroke="#eff6ff" strokeWidth="2" />
+                <line x1="420" y1="142" x2="420" y2="205" stroke="#eff6ff" strokeWidth="2" />
+                <line x1="455" y1="144" x2="455" y2="205" stroke="#eff6ff" strokeWidth="2" />
+              </g>
+            </svg>
+
+            {/* Centered Header Titles */}
+            <div style={{ position: 'relative', zIndex: 2, textAlign: 'center' }}>
+              {/* Line 1: US-BANGLA AIRLINES */}
+              <div
                 style={{
-                  fontSize: '38px',
-                  fontWeight: 900,
-                  letterSpacing: '2px',
-                  color: '#0b2265',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '16px',
+                  marginBottom: '2px',
                 }}
               >
-                US-BANGLA AIRLINES
-              </span>
-            </div>
-            <div
-              style={{
-                fontSize: '14px',
-                color: '#e11a22',
-                fontWeight: 'bold',
-                letterSpacing: '4px',
-                marginTop: '5px',
-              }}
-            >
-              LOAD CONTROL DEPARTMENT
-            </div>
-            <h2
-              style={{
-                margin: '15px 0 5px 0',
-                fontSize: '20px',
-                fontWeight: 700,
-                color: '#333',
-                background: '#f4f6f9',
-                display: 'inline-block',
-                padding: '6px 20px',
-                borderRadius: '20px',
-                border: '1px solid #ddd',
-              }}
-            >
-              EZFW REPORT FOR {session || 'SESSION'}
-            </h2>
-            <div style={{ marginTop: '8px', fontSize: '15px', color: '#555', fontWeight: 600 }}>
-              DATE: <span style={{ color: '#0b2265' }}>{flightDate || 'DATE'}</span>
+                <div style={{ width: '165px', height: '2px', backgroundColor: '#03265c' }} />
+                <span
+                  style={{
+                    fontSize: '21px',
+                    fontWeight: 800,
+                    letterSpacing: '4px',
+                    color: '#03265c',
+                  }}
+                >
+                  US-BANGLA AIRLINES
+                </span>
+                <div style={{ width: '165px', height: '2px', backgroundColor: '#03265c' }} />
+              </div>
+
+              {/* Line 2: ZFW REPORT */}
+              <div
+                style={{
+                  fontSize: '50px',
+                  fontWeight: 900,
+                  fontStyle: 'italic',
+                  letterSpacing: '2px',
+                  lineHeight: 1.08,
+                  color: '#03265c',
+                  margin: '2px 0 6px 0',
+                }}
+              >
+                ZFW REPORT
+              </div>
+
+              {/* Line 3: FOR MORNING / EVENING Pill */}
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '16px',
+                  marginBottom: '12px',
+                }}
+              >
+                <div style={{ width: '165px', height: '1.5px', backgroundColor: '#1e3a8a' }} />
+                <div
+                  style={{
+                    backgroundColor: '#03265c',
+                    color: '#ffffff',
+                    padding: '5px 34px',
+                    borderRadius: '9999px',
+                    fontSize: '18px',
+                    fontWeight: 800,
+                    fontStyle: 'italic',
+                    letterSpacing: '4px',
+                    boxShadow: '0 3px 8px rgba(3, 38, 92, 0.2)',
+                  }}
+                >
+                  FOR {session || 'SESSION'}
+                </div>
+                <div style={{ width: '165px', height: '1.5px', backgroundColor: '#1e3a8a' }} />
+              </div>
+
+              {/* Line 4: Calendar Icon + DATE */}
+              <div
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '8px',
+                  fontSize: '19px',
+                  fontWeight: 800,
+                  color: '#03265c',
+                  letterSpacing: '1px',
+                }}
+              >
+                <svg
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="#03265c"
+                  strokeWidth="2.4"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
+                  <line x1="16" y1="2" x2="16" y2="6" />
+                  <line x1="8" y1="2" x2="8" y2="6" />
+                  <line x1="3" y1="10" x2="21" y2="10" />
+                  <circle cx="8" cy="14" r="1" fill="#03265c" />
+                  <circle cx="12" cy="14" r="1" fill="#03265c" />
+                  <circle cx="16" cy="14" r="1" fill="#03265c" />
+                  <circle cx="8" cy="18" r="1" fill="#03265c" />
+                  <circle cx="12" cy="18" r="1" fill="#03265c" />
+                </svg>
+                <span>DATE: {flightDate || 'DATE'}</span>
+              </div>
             </div>
           </div>
 
-          {/* Table */}
-          <table
-            style={{
-              width: '100%',
-              borderCollapse: 'collapse',
-              color: '#1e293b',
-              boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.05)',
-            }}
-          >
-            <thead>
-              <tr>
-                {['REG', 'FLT NO', 'ORG', 'DES', 'ADT', 'CHD', 'INF', 'BAG', 'CGO', 'ULD', 'PMC', 'EZFW', 'STATUS'].map(
-                  (col) => (
-                    <th
-                      key={col}
-                      style={{
-                        border: '1px solid #0b2265',
-                        padding: '12px 10px',
-                        textAlign: 'center',
-                        fontSize: '14px',
-                        fontWeight: 700,
-                        backgroundColor: '#0b2265',
-                        color: '#ffffff',
-                        letterSpacing: '0.5px',
-                      }}
-                    >
-                      {col}
-                    </th>
-                  )
-                )}
-              </tr>
-            </thead>
-            <tbody>
-              {tableData.map((row, idx) => {
-                const fltNum = parseInt(row.fltNo.replace(/\D/g, ''), 10);
-                const rowBg = !isNaN(fltNum) && fltNum % 2 === 0 ? '#bae6fd' : '#ffffff';
-                const tdStyle: React.CSSProperties = {
-                  border: '1px solid #e2e8f0',
-                  padding: '12px 10px',
-                  textAlign: 'center',
-                  fontSize: '14px',
-                  fontWeight: 'bold',
-                };
-                return (
-                  <tr key={idx} style={{ backgroundColor: rowBg }}>
-                    <td style={tdStyle}>{row.reg}</td>
-                    <td style={tdStyle}>{row.fltNo}</td>
-                    <td style={tdStyle}>{row.origin}</td>
-                    <td style={tdStyle}>{row.dest}</td>
-                    <td style={tdStyle}>{row.adult}</td>
-                    <td style={tdStyle}>{row.child}</td>
-                    <td style={tdStyle}>{row.infant}</td>
-                    <td style={tdStyle}>{row.bag}</td>
-                    <td style={tdStyle}>{row.cgo}</td>
-                    <td style={tdStyle}>{row.uld}</td>
-                    <td style={tdStyle}>{row.pmc}</td>
-                    <td
-                      style={{
-                        ...tdStyle,
-                        color: row.isLimitCrossed ? '#ef4444' : '#1e293b',
-                      }}
-                    >
-                      {row.ezfw}
-                    </td>
-                    <td style={tdStyle}>
-                      {row.isLimitCrossed ? (
-                        <span
-                          style={{
-                            backgroundColor: '#fee2e2',
-                            color: '#ef4444',
-                            padding: '6px 12px',
-                            borderRadius: '12px',
-                            fontWeight: 'bold',
-                            fontSize: '13px',
-                          }}
-                        >
-                          LIMIT CROSSED
-                        </span>
-                      ) : (
-                        <span
-                          style={{
-                            backgroundColor: '#dcfce7',
-                            color: '#22c55e',
-                            padding: '6px 12px',
-                            borderRadius: '12px',
-                            fontWeight: 'bold',
-                            fontSize: '13px',
-                          }}
-                        >
-                          WITHIN LIMIT
-                        </span>
-                      )}
-                    </td>
+          {/* MAIN CONTENT: ROUNDED TABLE + FOOTER */}
+          <div style={{ padding: '0 28px 24px 28px', position: 'relative', zIndex: 2 }}>
+            {/* Rounded Table Container */}
+            <div
+              style={{
+                borderRadius: '14px',
+                overflow: 'hidden',
+                border: '1.5px solid #2b6cb0',
+                backgroundColor: '#ffffff',
+                boxShadow: '0 6px 18px rgba(3, 38, 92, 0.08)',
+              }}
+            >
+              <table
+                style={{
+                  width: '100%',
+                  borderCollapse: 'collapse',
+                  color: '#0b2545',
+                  fontVariantNumeric: 'tabular-nums',
+                }}
+              >
+                <thead>
+                  <tr
+                    style={{
+                      background: 'linear-gradient(180deg, #06316f 0%, #032252 100%)',
+                    }}
+                  >
+                    {[
+                      'REG',
+                      'FLT NO',
+                      'ORG',
+                      'DES',
+                      'ADT',
+                      'CHD',
+                      'INF',
+                      'BAG',
+                      'CGO',
+                      'ULD',
+                      'PMC',
+                      'EZFW',
+                      'STATUS',
+                    ].map((col, colIdx, arr) => (
+                      <th
+                        key={col}
+                        style={{
+                          padding: '12px 8px',
+                          textAlign: 'center',
+                          fontSize: '14px',
+                          fontWeight: 700,
+                          color: '#ffffff',
+                          letterSpacing: '0.6px',
+                          borderRight:
+                            colIdx < arr.length - 1 ? '1px solid rgba(255, 255, 255, 0.22)' : 'none',
+                        }}
+                      >
+                        {col}
+                      </th>
+                    ))}
                   </tr>
-                );
-              })}
-            </tbody>
-          </table>
-
-          {/* Footer */}
-          <div
-            style={{
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'stretch',
-              marginTop: '40px',
-              width: '100%',
-            }}
-          >
-            <div
-              style={{
-                background: '#fff5f5',
-                color: '#c53030',
-                padding: '20px',
-                borderLeft: '5px solid #e11a22',
-                fontWeight: 'bold',
-                fontSize: '13px',
-                maxWidth: '55%',
-                borderRadius: '4px',
-                boxShadow: '0 1px 3px rgba(0,0,0,0.05)',
-                display: 'flex',
-                alignItems: 'center',
-              }}
-            >
-              <div>
-                <span
-                  style={{
-                    fontSize: '14px',
-                    color: '#e11a22',
-                    display: 'block',
-                    marginBottom: '5px',
-                  }}
-                >
-                  ⚠️ Verification Alert
-                </span>
-                NOTE: PLEASE CROSS-CHECK WITH THE DUTY LOAD CONTROLLER FOR THE ACTUAL ZERO FUEL WEIGHT (ZFW) BEFORE DEPARTURE.
-              </div>
+                </thead>
+                <tbody>
+                  {tableData.map((row, idx) => {
+                    const rowBg = idx % 2 === 0 ? '#ffffff' : '#e7f2fe';
+                    const isLast = idx === tableData.length - 1;
+                    const tdStyle: React.CSSProperties = {
+                      padding: '8px 7px',
+                      textAlign: 'center',
+                      fontSize: '14px',
+                      fontWeight: 700,
+                      color: '#0b2545',
+                      borderBottom: isLast ? 'none' : '1px solid #cbdcf0',
+                      borderRight: '1px solid #e2ecf7',
+                    };
+                    return (
+                      <tr key={idx} style={{ backgroundColor: rowBg }}>
+                        <td style={tdStyle}>{row.reg}</td>
+                        <td style={tdStyle}>{row.fltNo}</td>
+                        <td style={tdStyle}>{row.origin}</td>
+                        <td style={tdStyle}>{row.dest}</td>
+                        <td style={tdStyle}>{row.adult}</td>
+                        <td style={tdStyle}>{row.child}</td>
+                        <td style={tdStyle}>{row.infant}</td>
+                        <td style={tdStyle}>{row.bag}</td>
+                        <td style={tdStyle}>{row.cgo}</td>
+                        <td style={tdStyle}>{row.uld}</td>
+                        <td style={tdStyle}>{row.pmc}</td>
+                        <td
+                          style={{
+                            ...tdStyle,
+                            fontWeight: 800,
+                            color: row.isLimitCrossed ? '#dc2626' : '#0b2545',
+                          }}
+                        >
+                          {row.ezfw}
+                        </td>
+                        <td
+                          style={{
+                            ...tdStyle,
+                            borderRight: 'none',
+                            padding: '6px 10px',
+                          }}
+                        >
+                          {row.isLimitCrossed ? (
+                            <span
+                              style={{
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: '6px',
+                                backgroundColor: '#fee2e2',
+                                border: '1px solid #fca5a5',
+                                color: '#b91c1c',
+                                padding: '3px 10px 3px 4px',
+                                borderRadius: '9999px',
+                                fontWeight: 800,
+                                fontSize: '11px',
+                                letterSpacing: '0.3px',
+                                whiteSpace: 'nowrap',
+                              }}
+                            >
+                              <span
+                                style={{
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  justifyContent: 'center',
+                                  width: '16px',
+                                  height: '16px',
+                                  borderRadius: '9999px',
+                                  backgroundColor: '#dc2626',
+                                  color: '#ffffff',
+                                  fontSize: '11px',
+                                  fontWeight: 900,
+                                  lineHeight: 1,
+                                }}
+                              >
+                                !
+                              </span>
+                              <span>LIMIT CROSSED</span>
+                            </span>
+                          ) : (
+                            <span
+                              style={{
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: '6px',
+                                backgroundColor: '#dcfce7',
+                                border: '1px solid #86efac',
+                                color: '#15803d',
+                                padding: '3px 10px 3px 4px',
+                                borderRadius: '9999px',
+                                fontWeight: 800,
+                                fontSize: '11px',
+                                letterSpacing: '0.3px',
+                                whiteSpace: 'nowrap',
+                              }}
+                            >
+                              <span
+                                style={{
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  justifyContent: 'center',
+                                  width: '16px',
+                                  height: '16px',
+                                  borderRadius: '9999px',
+                                  backgroundColor: '#16a34a',
+                                }}
+                              >
+                                <svg
+                                  width="10"
+                                  height="10"
+                                  viewBox="0 0 12 12"
+                                  fill="none"
+                                  stroke="#ffffff"
+                                  strokeWidth="2.2"
+                                  strokeLinecap="round"
+                                  strokeLinejoin="round"
+                                >
+                                  <polyline points="2 6.5 4.8 9.2 10 3.2" />
+                                </svg>
+                              </span>
+                              <span>WITHIN LIMIT</span>
+                            </span>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
             </div>
+
+            {/* FOOTER: VERIFICATION ALERT & PREPARED BY CARD */}
             <div
               style={{
-                background: 'linear-gradient(135deg, #0b2265 0%, #1a365d 100%)',
-                color: 'white',
-                padding: '20px',
-                borderRadius: '6px',
-                textAlign: 'center',
-                minWidth: '260px',
-                boxShadow: '0 4px 10px rgba(11,34,101,0.15)',
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'stretch',
+                gap: '20px',
+                marginTop: '20px',
+                width: '100%',
               }}
             >
-              <p
-                style={{
-                  margin: 0,
-                  fontSize: '10px',
-                  fontWeight: 700,
-                  letterSpacing: '2px',
-                  color: '#9bb1ff',
-                }}
-              >
-                REPORT PREPARED BY
-              </p>
-              <h3
-                style={{
-                  margin: '8px 0 4px 0',
-                  fontSize: '18px',
-                  fontWeight: 800,
-                  letterSpacing: '1px',
-                  color: '#fff',
-                }}
-              >
-                {officerName}
-              </h3>
-              <p
-                style={{
-                  margin: '0 0 8px 0',
-                  fontSize: '12px',
-                  fontWeight: 700,
-                  color: '#fbbf24',
-                  letterSpacing: '1px',
-                }}
-              >
-                ID: {formattedUsbaId}
-              </p>
+              {/* Left Box: Verification Alert */}
               <div
                 style={{
-                  display: 'inline-block',
-                  height: '1px',
-                  width: '40px',
-                  background: '#e11a22',
-                  marginBottom: '8px',
-                }}
-              />
-              <p
-                style={{
-                  margin: 0,
-                  fontSize: '11px',
-                  fontWeight: 600,
-                  color: '#cbd5e1',
-                  letterSpacing: '1px',
+                  flex: '1 1 65%',
+                  background: '#eef6ff',
+                  border: '1.5px solid #5b8ec9',
+                  borderRadius: '12px',
+                  padding: '16px 22px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '18px',
                 }}
               >
-                LOAD CONTROL OFFICER
-              </p>
+                <div
+                  style={{
+                    width: '48px',
+                    height: '48px',
+                    minWidth: '48px',
+                    borderRadius: '9999px',
+                    backgroundColor: '#03265c',
+                    color: '#ffffff',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    fontSize: '28px',
+                    fontWeight: 900,
+                    lineHeight: 1,
+                  }}
+                >
+                  !
+                </div>
+                <div
+                  style={{
+                    width: '1.5px',
+                    alignSelf: 'stretch',
+                    backgroundColor: '#8cb3de',
+                  }}
+                />
+                <div>
+                  <div
+                    style={{
+                      fontSize: '17px',
+                      fontWeight: 900,
+                      color: '#03265c',
+                      letterSpacing: '0.5px',
+                      marginBottom: '4px',
+                    }}
+                  >
+                    VERIFICATION ALERT
+                  </div>
+                  <div
+                    style={{
+                      fontSize: '12px',
+                      fontWeight: 700,
+                      color: '#0f294a',
+                      lineHeight: 1.4,
+                    }}
+                  >
+                    NOTE: PLEASE CROSS-CHECK WITH THE DUTY LOAD CONTROLLER FOR THE ACTUAL ZERO FUEL
+                    WEIGHT (ZFW) BEFORE DEPARTURE.
+                  </div>
+                </div>
+              </div>
+
+              {/* Right Box: Report Prepared By */}
+              <div
+                style={{
+                  flex: '0 0 300px',
+                  background: 'linear-gradient(135deg, #042960 0%, #021c44 100%)',
+                  color: '#ffffff',
+                  padding: '16px 22px',
+                  borderRadius: '12px',
+                  textAlign: 'center',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  justifyContent: 'center',
+                  alignItems: 'center',
+                  boxShadow: '0 6px 16px rgba(3, 38, 92, 0.22)',
+                }}
+              >
+                <div
+                  style={{
+                    fontSize: '11px',
+                    fontWeight: 700,
+                    letterSpacing: '1.5px',
+                    color: '#dbeafe',
+                  }}
+                >
+                  REPORT PREPARED BY
+                </div>
+                <div
+                  style={{
+                    margin: '6px 0 2px 0',
+                    fontSize: '22px',
+                    fontWeight: 900,
+                    letterSpacing: '1.2px',
+                    color: '#ffffff',
+                  }}
+                >
+                  {officerName}
+                </div>
+                <div
+                  style={{
+                    fontSize: '11px',
+                    fontWeight: 700,
+                    color: '#fbbf24',
+                    letterSpacing: '1px',
+                    marginBottom: '8px',
+                  }}
+                >
+                  ID: {formattedUsbaId}
+                </div>
+                <div
+                  style={{
+                    height: '1px',
+                    width: '82%',
+                    backgroundColor: 'rgba(255, 255, 255, 0.72)',
+                    marginBottom: '8px',
+                  }}
+                />
+                <div
+                  style={{
+                    fontSize: '12px',
+                    fontWeight: 700,
+                    color: '#e2e8f0',
+                    letterSpacing: '1.4px',
+                  }}
+                >
+                  LOAD CONTROL OFFICER
+                </div>
+              </div>
             </div>
+          </div>
+
+          {/* BOTTOM AVIATION BANNER */}
+          <div
+            style={{
+              position: 'relative',
+              background: 'linear-gradient(90deg, #054488 0%, #032252 50%, #054488 100%)',
+              padding: '12px 24px',
+              textAlign: 'center',
+              color: '#ffffff',
+              fontSize: '14px',
+              fontWeight: 700,
+              letterSpacing: '5px',
+              overflow: 'hidden',
+            }}
+          >
+            {/* Bottom-left & bottom-right wing stripes */}
+            <div
+              style={{
+                position: 'absolute',
+                left: '-20px',
+                top: 0,
+                bottom: 0,
+                width: '180px',
+                background: 'linear-gradient(90deg, #1d7ed8 0%, transparent 100%)',
+                transform: 'skewX(-30deg)',
+                opacity: 0.45,
+              }}
+            />
+            <div
+              style={{
+                position: 'absolute',
+                right: '36px',
+                top: 0,
+                bottom: 0,
+                width: '18px',
+                backgroundColor: '#38bdf8',
+                transform: 'skewX(-30deg)',
+                opacity: 0.85,
+              }}
+            />
+            <div
+              style={{
+                position: 'absolute',
+                right: '12px',
+                top: 0,
+                bottom: 0,
+                width: '12px',
+                backgroundColor: '#93c5fd',
+                transform: 'skewX(-30deg)',
+                opacity: 0.85,
+              }}
+            />
+            <span style={{ position: 'relative', zIndex: 2 }}>
+              SAFE SKIES &nbsp;&nbsp;•&nbsp;&nbsp; ON TIME &nbsp;&nbsp;•&nbsp;&nbsp; TOGETHER
+            </span>
           </div>
         </div>
       </div>
