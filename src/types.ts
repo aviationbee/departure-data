@@ -142,5 +142,6 @@ export type PageMode =
   | 'admin-saved-flight'
   | 'admin-saved-maas'
   | 'admin-logs'
-  | 'load-control';
+  | 'load-control'
+  | 'ezfw-maker';
 

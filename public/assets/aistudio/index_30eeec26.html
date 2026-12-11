@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Load Master App</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
+  <!-- Link to External CSS -->
+  <link rel="stylesheet" href="style.css">
+  <!-- Required library for JPG generation -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+</head>
+<body>
+
+  <!-- Custom Popup Notification -->
+  <div id="customPopup" class="popup-overlay" style="display: none;">
+    <div class="popup-content">
+        <h2 id="popupMessage"></h2>
+    </div>
+  </div>
+
+  <!-- PAGE 1: Login Screen -->
+  <div class="center-box" id="welcome">
+    <div class="welcome-content">
+      <h1>WELCOME LOAD MASTER</h1>
+      <h3>INVENTED BY RADOAN RASEL</h3>
+      <div class="login-area">
+        <input type="text" id="controllerName" placeholder="LOAD CONTROLLER NAME">
+        <br>
+        <button onclick="login()" class="login-btn">LOG IN</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PAGE 2: Selection Screen (Dashboard) -->
+  <div class="center-box" id="selection-page" style="display: none;">
+    <div class="dashboard-header" style="position: absolute; top: 20px; right: 20px;">
+        <button onclick="logout()" class="logout-btn">LOG OUT</button>
+    </div>
+    <div class="welcome-content">
+      <!-- Top Typing Animation -->
+      <div class="typing-container">
+        <span id="dashboardTyping" class="typing-text-header"></span>
+      </div>
+      <h1 class="dynamic-welcome">WELCOME <br><span id="welcomeUser" style="color: #00bcd4;"></span></h1>
+      <h3 style="margin-top: 20px;">CREATE EZFW WITH..</h3>
+      <div class="selection-buttons">
+        <button onclick="selectMode('ACTUAL')" class="mode-btn btn-actual">ACTUAL</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PAGE 3: Main App Screen -->
+  <div class="form-container" id="form-page">
+    
+    <div class="app-header">
+       <div class="user-info">
+         <span>OFFICER: <b id="displayControllerName"></b></span>
+         <span id="displayMode" style="font-size: 0.8em; color: #aaa; margin-left: 10px;">[ACTUAL MODE]</span>
+       </div>
+       <!-- Center Typing Animation -->
+       <div class="header-typing-container">
+         <span id="headerTyping" class="header-typing-banner"></span>
+       </div>
+       <div class="header-buttons">
+           <button onclick="goToDash()" class="dash-btn">DASH</button>
+           <button onclick="logout()" class="logout-btn">LOG OUT</button>
+       </div>
+    </div>
+
+    <!-- FLST Input Box -->
+    <div class="flst-container" style="margin-bottom: 15px;">
+        <textarea id="flstInput" rows="3" placeholder="PASTE FLST DATA HERE..."></textarea>
+    </div>
+
+    <div class="grid top-grid">
+      <select id="time" onchange="saveDataLocally(); this.className='has-value'">
+        <option value="" disabled selected>SESSION</option>
+        <option value="MORNING">MORNING</option>
+        <option value="EVENING">EVENING</option>
+      </select>
+      
+      <input type="date" id="flightDate" onchange="saveDataLocally()">
+      
+      <button onclick="generateFromFLST()" class="add-btn" style="background-color: #4CAF50; height: 45px; margin: 0;">GENERATE</button>
+
+      <!-- A/C REG Container -->
+      <div class="input-group-row" id="acRegContainer">
+          <!-- Injected by JS -->
+      </div>
+      
+      <!-- CREW CONF -->
+      <div class="input-group-row" id="crewConfContainer">
+          <input list="crewConfList" type="text" id="crewConf" placeholder="CREW CONF" oninput="calculateEZFW()" onchange="this.className='has-value'">
+          <datalist id="crewConfList"></datalist>
+      </div>
+
+      <div class="input-with-prefix">
+        <span>BS-</span>
+        <input type="text" id="fltNo" placeholder="FLIGHT NO" inputmode="numeric" oninput="handleFlightNoInput()">
+      </div>
+       <select id="from" onchange="updateTotalBaggageWeight(); this.className='has-value'">
+        <option value="" disabled selected>FROM</option>
+        <option>DAC</option><option>CGP</option><option>CXB</option><option>CCU</option>
+        <option>DXB</option><option>AUH</option><option>SHJ</option>
+        <option>RUH</option><option>JED</option><option>KUL</option><option>MLE</option>
+        <option>SIN</option><option>BKK</option><option>CAN</option><option>MAA</option>
+        <option>DOH</option><option>MCT</option>
+      </select>
+      <select id="destination" onchange="updateTotalBaggageWeight(); this.className='has-value'">
+        <option value="" disabled selected>DESTINATION</option>
+        <option>DAC</option><option>CGP</option><option>CXB</option><option>CCU</option>
+        <option>DXB</option><option>AUH</option><option>SHJ</option>
+        <option>RUH</option><option>JED</option><option>KUL</option><option>MLE</option>
+        <option>SIN</option><option>BKK</option><option>CAN</option><option>MAA</option>
+        <option>DOH</option><option>MCT</option>
+      </select>
+    </div>
+
+    <div class="grid mid-grid">
+      <div class="input-group pax-breakdown">
+        <label for="adult">ADULT</label>
+        <input type="number" id="adult" placeholder="0" oninput="updatePaxAndCalc()">
+      </div>
+      <div class="input-group pax-breakdown">
+        <label for="child">CHILD</label>
+        <input type="number" id="child" placeholder="0" oninput="updatePaxAndCalc()">
+      </div>
+      <div class="input-group pax-breakdown">
+        <label for="infant">INFANT</label>
+        <input type="number" id="infant" placeholder="0" oninput="updatePaxAndCalc()">
+      </div>
+
+      <div class="input-group">
+        <label for="totalPax">TOTAL PAX</label>
+        <input type="number" id="totalPax" readonly style="background-color: #e0e0e0; font-weight: bold;">
+      </div>
+      
+      <div class="input-group">
+        <label for="bag">TOTAL BAG</label>
+        <input type="number" id="bag" oninput="calculateEZFW()">
+      </div>
+      <div class="input-group">
+        <label for="cgo">CARGO</label>
+        <input type="number" id="cgo" oninput="calculateEZFW()">
+      </div>
+
+      <div class="input-group airbus-field" style="display: none;">
+        <label for="uld">ULD (x68)</label>
+        <input type="number" id="uld" placeholder="0" oninput="calculateEZFW()">
+      </div>
+      <div class="input-group airbus-field" style="display: none;">
+        <label for="pmc">PMC (x97)</label>
+        <input type="number" id="pmc" placeholder="0" oninput="calculateEZFW()">
+      </div>
+    </div>
+
+    <div class="grid bottom-grid">
+      <div class="input-group ezfw-group">
+        <label for="ezfw">EZFW (AUTO)</label>
+        <input type="text" id="ezfw" readonly>
+      </div>
+      <button onclick="addRow()" id="addBtn" class="add-btn">ADD</button>
+    </div>
+    
+    <div class="actions">
+      <button onclick="goBack()">PREVIOUS</button>
+      <button onclick="downloadTable()">DOWNLOAD PDF</button>
+      <button onclick="downloadJPG()">DOWNLOAD JPG</button>
+      <button id="newReportBtn" onclick="newReport()">NEW REPORT</button>
+    </div>
+
+    <div class="table-responsive">
+      <table id="resultTable">
+        <thead>
+          <tr>
+            <th>EDIT</th>
+            <th>REG</th>
+            <th>FLT NO</th>
+            <th>ORG</th>
+            <th>DES</th>
+            <th>ADT</th> 
+            <th>CHD</th> 
+            <th>INF</th> 
+            <th>BAG</th>
+            <th>CGO</th>
+            <th>ULD</th> 
+            <th>PMC</th> 
+            <th>EZFW</th>
+            <th>STATUS</th>
+            <th>ACTION</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
