@@ -56,6 +56,39 @@ interface Props {
   showToast: (msg: string) => void;
 }
 
+const MassTypewriterText: React.FC<{ text: string }> = ({ text }) => {
+  const [displayText, setDisplayText] = useState('');
+  const [isDeleting, setIsDeleting] = useState(false);
+
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout>;
+    if (!isDeleting && displayText === text) {
+      timer = setTimeout(() => setIsDeleting(true), 2200);
+    } else if (isDeleting && displayText === '') {
+      timer = setTimeout(() => setIsDeleting(false), 500);
+    } else {
+      timer = setTimeout(
+        () => {
+          setDisplayText(
+            isDeleting
+              ? text.substring(0, displayText.length - 1)
+              : text.substring(0, displayText.length + 1)
+          );
+        },
+        isDeleting ? 45 : 105
+      );
+    }
+    return () => clearTimeout(timer);
+  }, [displayText, isDeleting, text]);
+
+  return (
+    <span className="inline-flex items-center font-mono font-bold text-xs md:text-sm text-amber-400 tracking-widest uppercase">
+      <span>{displayText}</span>
+      <span className="animate-pulse ml-1 text-amber-300 font-bold">|</span>
+    </span>
+  );
+};
+
 const FLIGHT_DEST_MAP: Record<string, number[]> = {
   CGP: [101, 103, 105, 107, 109, 111, 113, 115, 117, 119],
   ZYL: [531, 533, 535, 537, 539],
@@ -811,10 +844,8 @@ export const MassFormModule: React.FC<Props> = ({
       <div className="flex-1 flex flex-col justify-center items-center p-4 md:p-8 min-h-screen relative">
         <div className="max-w-2xl w-full bg-slate-900/90 backdrop-blur-xl p-6 md:p-8 rounded-2xl border border-slate-700/70 border-t-4 border-t-sky-500 border-b-4 border-b-rose-500 shadow-2xl text-slate-200">
           {/* Top Typewriter Subtitle */}
-          <div className="flex justify-center mb-3">
-            <span className="font-mono font-bold text-xs md:text-sm text-amber-400 tracking-widest uppercase">
-              Invention Of Radoan Rasel....
-            </span>
+          <div className="flex justify-center items-center h-6 mb-3">
+            <MassTypewriterText text="Invention Of Radoan Rasel...." />
           </div>
 
           {/* Welcome Header with Navigation Buttons */}

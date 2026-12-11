@@ -1338,51 +1338,51 @@ export default function App() {
 
       {/* ================= PAGE 2: WELCOME & CATEGORY SELECTION (MODERN GRID VIEW) ================= */}
       {currentPage === 'welcome' && (
-        <div className="flex-1 flex flex-col justify-center items-center text-center px-4 py-8 md:px-8 md:py-10 min-h-screen relative">
+        <div className="flex-1 flex flex-col justify-center items-center text-center px-4 py-4 md:px-6 md:py-5 min-h-screen relative">
           <div className="max-w-5xl w-full mx-auto relative z-10 flex flex-col items-center">
             {/* Officer & Station Identification Line */}
-            <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-slate-950/60 backdrop-blur-md border border-amber-400/50 text-amber-300 text-xs font-mono tracking-wider shadow-lg mb-5">
-              <User className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+            <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-slate-950/60 backdrop-blur-md border border-amber-400/50 text-amber-300 text-[11px] font-mono tracking-wider shadow-lg mb-2.5">
+              <User className="w-3 h-3 text-amber-400 shrink-0" />
               <span className="whitespace-nowrap">
                 USBA ID: {String(userInfo.usbaId || '').toUpperCase().startsWith('USBA-') ? String(userInfo.usbaId).toUpperCase() : `USBA-${String(userInfo.usbaId || '').toUpperCase()}`} &bull; STATION: {userInfo.stationName}
               </span>
             </div>
 
             {/* Welcome Hero Title */}
-            <h1 className="text-3xl sm:text-4xl md:text-5xl font-extrabold text-white tracking-wide drop-shadow-md">
+            <h1 className="text-2xl sm:text-3xl md:text-4xl font-extrabold text-white tracking-wide drop-shadow-md">
               WELCOME, <span className="text-amber-400">{userInfo.userName || 'OFFICER'}</span>!
             </h1>
 
             {/* Subtitle with Hairline Dividers */}
-            <div className="flex items-center justify-center gap-4 w-full max-w-xl mt-3 mb-9">
+            <div className="flex items-center justify-center gap-3 w-full max-w-lg mt-1.5 mb-5">
               <div className="h-[1px] flex-1 bg-gradient-to-r from-transparent to-amber-400/70" />
-              <p className="text-[11px] sm:text-xs font-sans font-semibold text-slate-200 uppercase tracking-[0.28em] whitespace-nowrap">
+              <p className="text-[10px] sm:text-[11px] font-sans font-semibold text-slate-200 uppercase tracking-[0.25em] whitespace-nowrap">
                 US-BANGLA AIRLINES FLIGHT OPERATIONS
               </p>
               <div className="h-[1px] flex-1 bg-gradient-to-l from-transparent to-amber-400/70" />
             </div>
 
-            {/* Action Grid View */}
-            <div className="flex flex-wrap justify-center gap-5 w-full max-w-4xl">
+            {/* Compact 4-Column Action Grid View (All 7 Options + Logout at a Glance) */}
+            <div className="flex flex-wrap justify-center gap-3.5 w-full max-w-5xl">
               {/* 1. SYNC / REFRESH */}
               <button
                 type="button"
                 onClick={handleGlobalSync}
                 disabled={isGlobalSyncing}
                 title="Sync and refresh all flight data and reports from cloud database for full app"
-                className="group w-full sm:w-[calc(50%-0.625rem)] lg:w-[calc(33.333%-0.875rem)] bg-slate-950/65 hover:bg-slate-900/80 backdrop-blur-xl rounded-2xl border border-slate-700/60 border-b-2 border-b-sky-400 p-6 flex flex-col items-center text-center shadow-[0_12px_32px_-12px_rgba(14,165,233,0.45)] hover:shadow-[0_16px_38px_-10px_rgba(14,165,233,0.65)] hover:-translate-y-0.5 active:scale-[0.98] transition-all cursor-pointer uppercase disabled:opacity-70"
+                className="group w-full sm:w-[calc(50%-0.45rem)] lg:w-[calc(25%-0.66rem)] bg-slate-950/65 hover:bg-slate-900/85 backdrop-blur-xl rounded-2xl border border-slate-700/60 border-b-2 border-b-sky-400 p-4 flex flex-col items-center text-center shadow-[0_10px_24px_-10px_rgba(14,165,233,0.45)] hover:shadow-[0_14px_30px_-8px_rgba(14,165,233,0.65)] hover:-translate-y-0.5 active:scale-[0.98] transition-all cursor-pointer uppercase disabled:opacity-70"
               >
-                <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-sky-400 to-blue-600 flex items-center justify-center shadow-lg shadow-sky-500/30 mb-4">
-                  <RotateCcw className={`w-7 h-7 text-white ${isGlobalSyncing ? 'animate-spin' : ''}`} />
+                <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-sky-400 to-blue-600 flex items-center justify-center shadow-lg shadow-sky-500/30 mb-2.5">
+                  <RotateCcw className={`w-5 h-5 text-white ${isGlobalSyncing ? 'animate-spin' : ''}`} />
                 </div>
-                <span className="text-sm md:text-base font-extrabold tracking-wider text-white whitespace-nowrap">
+                <span className="text-xs md:text-sm font-extrabold tracking-wider text-white whitespace-nowrap">
                   {isGlobalSyncing ? 'SYNCING ALL DATA...' : 'SYNC / REFRESH'}
                 </span>
-                <span className="text-xs font-sans normal-case text-slate-300/80 mt-1">
+                <span className="text-[11px] font-sans normal-case text-slate-300/80 mt-0.5">
                   Sync latest flight &amp; data
                 </span>
-                <div className="mt-4 w-7 h-7 rounded-full border border-sky-400/60 flex items-center justify-center text-sky-300 group-hover:bg-sky-500/20 group-hover:translate-x-0.5 transition-all">
-                  <ArrowRight className="w-3.5 h-3.5" />
+                <div className="mt-2.5 w-6 h-6 rounded-full border border-sky-400/60 flex items-center justify-center text-sky-300 group-hover:bg-sky-500/20 group-hover:translate-x-0.5 transition-all">
+                  <ArrowRight className="w-3 h-3" />
                 </div>
               </button>
 
@@ -1390,19 +1390,19 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => goToDataPage('data-dom', 'dom')}
-                className="group w-full sm:w-[calc(50%-0.625rem)] lg:w-[calc(33.333%-0.875rem)] bg-slate-950/65 hover:bg-slate-900/80 backdrop-blur-xl rounded-2xl border border-slate-700/60 border-b-2 border-b-blue-400 p-6 flex flex-col items-center text-center shadow-[0_12px_32px_-12px_rgba(59,130,246,0.45)] hover:shadow-[0_16px_38px_-10px_rgba(59,130,246,0.65)] hover:-translate-y-0.5 active:scale-[0.98] transition-all cursor-pointer uppercase"
+                className="group w-full sm:w-[calc(50%-0.45rem)] lg:w-[calc(25%-0.66rem)] bg-slate-950/65 hover:bg-slate-900/85 backdrop-blur-xl rounded-2xl border border-slate-700/60 border-b-2 border-b-blue-400 p-4 flex flex-col items-center text-center shadow-[0_10px_24px_-10px_rgba(59,130,246,0.45)] hover:shadow-[0_14px_30px_-8px_rgba(59,130,246,0.65)] hover:-translate-y-0.5 active:scale-[0.98] transition-all cursor-pointer uppercase"
               >
-                <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-blue-500/30 mb-4">
-                  <Plane className="w-7 h-7 text-white -rotate-45" />
+                <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-blue-500/30 mb-2.5">
+                  <Plane className="w-5 h-5 text-white -rotate-45" />
                 </div>
-                <span className="text-sm md:text-base font-extrabold tracking-wider text-white whitespace-nowrap">
+                <span className="text-xs md:text-sm font-extrabold tracking-wider text-white whitespace-nowrap">
                   FLIGHT DATA
                 </span>
-                <span className="text-xs font-sans normal-case text-slate-300/80 mt-1">
+                <span className="text-[11px] font-sans normal-case text-slate-300/80 mt-0.5">
                   View flight information
                 </span>
-                <div className="mt-4 w-7 h-7 rounded-full border border-blue-400/60 flex items-center justify-center text-blue-300 group-hover:bg-blue-500/20 group-hover:translate-x-0.5 transition-all">
-                  <ArrowRight className="w-3.5 h-3.5" />
+                <div className="mt-2.5 w-6 h-6 rounded-full border border-blue-400/60 flex items-center justify-center text-blue-300 group-hover:bg-blue-500/20 group-hover:translate-x-0.5 transition-all">
+                  <ArrowRight className="w-3 h-3" />
                 </div>
               </button>
 
@@ -1413,19 +1413,19 @@ export default function App() {
                   setSavedFlightsSource('standard');
                   navigateToPage('saved-flights');
                 }}
-                className="group w-full sm:w-[calc(50%-0.625rem)] lg:w-[calc(33.333%-0.875rem)] bg-slate-950/65 hover:bg-slate-900/80 backdrop-blur-xl rounded-2xl border border-slate-700/60 border-b-2 border-b-emerald-400 p-6 flex flex-col items-center text-center shadow-[0_12px_32px_-12px_rgba(16,185,129,0.45)] hover:shadow-[0_16px_38px_-10px_rgba(16,185,129,0.65)] hover:-translate-y-0.5 active:scale-[0.98] transition-all cursor-pointer uppercase"
+                className="group w-full sm:w-[calc(50%-0.45rem)] lg:w-[calc(25%-0.66rem)] bg-slate-950/65 hover:bg-slate-900/85 backdrop-blur-xl rounded-2xl border border-slate-700/60 border-b-2 border-b-emerald-400 p-4 flex flex-col items-center text-center shadow-[0_10px_24px_-10px_rgba(16,185,129,0.45)] hover:shadow-[0_14px_30px_-8px_rgba(16,185,129,0.65)] hover:-translate-y-0.5 active:scale-[0.98] transition-all cursor-pointer uppercase"
               >
-                <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center shadow-lg shadow-emerald-500/30 mb-4">
-                  <FolderOpen className="w-7 h-7 text-white" />
+                <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center shadow-lg shadow-emerald-500/30 mb-2.5">
+                  <FolderOpen className="w-5 h-5 text-white" />
                 </div>
-                <span className="text-sm md:text-base font-extrabold tracking-wider text-white whitespace-nowrap">
+                <span className="text-xs md:text-sm font-extrabold tracking-wider text-white whitespace-nowrap">
                   SAVED FLIGHT DATA
                 </span>
-                <span className="text-xs font-sans normal-case text-slate-300/80 mt-1">
+                <span className="text-[11px] font-sans normal-case text-slate-300/80 mt-0.5">
                   Access saved records
                 </span>
-                <div className="mt-4 w-7 h-7 rounded-full border border-emerald-400/60 flex items-center justify-center text-emerald-300 group-hover:bg-emerald-500/20 group-hover:translate-x-0.5 transition-all">
-                  <ArrowRight className="w-3.5 h-3.5" />
+                <div className="mt-2.5 w-6 h-6 rounded-full border border-emerald-400/60 flex items-center justify-center text-emerald-300 group-hover:bg-emerald-500/20 group-hover:translate-x-0.5 transition-all">
+                  <ArrowRight className="w-3 h-3" />
                 </div>
               </button>
 
@@ -1436,19 +1436,19 @@ export default function App() {
                   const isMassLoggedIn = localStorage.getItem('massApp_isLoggedIn') === 'true';
                   navigateToPage(isMassLoggedIn ? 'mass-dashboard' : 'mass-login');
                 }}
-                className="group w-full sm:w-[calc(50%-0.625rem)] lg:w-[calc(33.333%-0.875rem)] bg-slate-950/65 hover:bg-slate-900/80 backdrop-blur-xl rounded-2xl border border-slate-700/60 border-b-2 border-b-purple-400 p-6 flex flex-col items-center text-center shadow-[0_12px_32px_-12px_rgba(168,85,247,0.45)] hover:shadow-[0_16px_38px_-10px_rgba(168,85,247,0.65)] hover:-translate-y-0.5 active:scale-[0.98] transition-all cursor-pointer uppercase"
+                className="group w-full sm:w-[calc(50%-0.45rem)] lg:w-[calc(25%-0.66rem)] bg-slate-950/65 hover:bg-slate-900/85 backdrop-blur-xl rounded-2xl border border-slate-700/60 border-b-2 border-b-purple-400 p-4 flex flex-col items-center text-center shadow-[0_10px_24px_-10px_rgba(168,85,247,0.45)] hover:shadow-[0_14px_30px_-8px_rgba(168,85,247,0.65)] hover:-translate-y-0.5 active:scale-[0.98] transition-all cursor-pointer uppercase"
               >
-                <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-violet-500 to-purple-600 flex items-center justify-center shadow-lg shadow-purple-500/30 mb-4">
-                  <FileText className="w-7 h-7 text-white" />
+                <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-violet-500 to-purple-600 flex items-center justify-center shadow-lg shadow-purple-500/30 mb-2.5">
+                  <FileText className="w-5 h-5 text-white" />
                 </div>
-                <span className="text-sm md:text-base font-extrabold tracking-wider text-white whitespace-nowrap">
+                <span className="text-xs md:text-sm font-extrabold tracking-wider text-white whitespace-nowrap">
                   MASS FORM
                 </span>
-                <span className="text-xs font-sans normal-case text-slate-300/80 mt-1">
+                <span className="text-[11px] font-sans normal-case text-slate-300/80 mt-0.5">
                   Prepare mass &amp; balance
                 </span>
-                <div className="mt-4 w-7 h-7 rounded-full border border-purple-400/60 flex items-center justify-center text-purple-300 group-hover:bg-purple-500/20 group-hover:translate-x-0.5 transition-all">
-                  <ArrowRight className="w-3.5 h-3.5" />
+                <div className="mt-2.5 w-6 h-6 rounded-full border border-purple-400/60 flex items-center justify-center text-purple-300 group-hover:bg-purple-500/20 group-hover:translate-x-0.5 transition-all">
+                  <ArrowRight className="w-3 h-3" />
                 </div>
               </button>
 
@@ -1456,19 +1456,19 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => navigateToPage('load-control')}
-                className="group w-full sm:w-[calc(50%-0.625rem)] lg:w-[calc(33.333%-0.875rem)] bg-slate-950/65 hover:bg-slate-900/80 backdrop-blur-xl rounded-2xl border border-slate-700/60 border-b-2 border-b-cyan-400 p-6 flex flex-col items-center text-center shadow-[0_12px_32px_-12px_rgba(6,182,212,0.45)] hover:shadow-[0_16px_38px_-10px_rgba(6,182,212,0.65)] hover:-translate-y-0.5 active:scale-[0.98] transition-all cursor-pointer uppercase"
+                className="group w-full sm:w-[calc(50%-0.45rem)] lg:w-[calc(25%-0.66rem)] bg-slate-950/65 hover:bg-slate-900/85 backdrop-blur-xl rounded-2xl border border-slate-700/60 border-b-2 border-b-cyan-400 p-4 flex flex-col items-center text-center shadow-[0_10px_24px_-10px_rgba(6,182,212,0.45)] hover:shadow-[0_14px_30px_-8px_rgba(6,182,212,0.65)] hover:-translate-y-0.5 active:scale-[0.98] transition-all cursor-pointer uppercase"
               >
-                <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-cyan-500 to-teal-600 flex items-center justify-center shadow-lg shadow-cyan-500/30 mb-4">
-                  <Sliders className="w-7 h-7 text-white" />
+                <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-cyan-500 to-teal-600 flex items-center justify-center shadow-lg shadow-cyan-500/30 mb-2.5">
+                  <Sliders className="w-5 h-5 text-white" />
                 </div>
-                <span className="text-sm md:text-base font-extrabold tracking-wider text-white whitespace-nowrap">
+                <span className="text-xs md:text-sm font-extrabold tracking-wider text-white whitespace-nowrap">
                   LOAD CONTROL
                 </span>
-                <span className="text-xs font-sans normal-case text-slate-300/80 mt-1">
+                <span className="text-[11px] font-sans normal-case text-slate-300/80 mt-0.5">
                   Manage load sheet
                 </span>
-                <div className="mt-4 w-7 h-7 rounded-full border border-cyan-400/60 flex items-center justify-center text-cyan-300 group-hover:bg-cyan-500/20 group-hover:translate-x-0.5 transition-all">
-                  <ArrowRight className="w-3.5 h-3.5" />
+                <div className="mt-2.5 w-6 h-6 rounded-full border border-cyan-400/60 flex items-center justify-center text-cyan-300 group-hover:bg-cyan-500/20 group-hover:translate-x-0.5 transition-all">
+                  <ArrowRight className="w-3 h-3" />
                 </div>
               </button>
 
@@ -1476,19 +1476,19 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => navigateToPage('ezfw-maker')}
-                className="group w-full sm:w-[calc(50%-0.625rem)] lg:w-[calc(33.333%-0.875rem)] bg-slate-950/65 hover:bg-slate-900/80 backdrop-blur-xl rounded-2xl border border-slate-700/60 border-b-2 border-b-teal-400 p-6 flex flex-col items-center text-center shadow-[0_12px_32px_-12px_rgba(45,212,191,0.45)] hover:shadow-[0_16px_38px_-10px_rgba(45,212,191,0.65)] hover:-translate-y-0.5 active:scale-[0.98] transition-all cursor-pointer uppercase"
+                className="group w-full sm:w-[calc(50%-0.45rem)] lg:w-[calc(25%-0.66rem)] bg-slate-950/65 hover:bg-slate-900/85 backdrop-blur-xl rounded-2xl border border-slate-700/60 border-b-2 border-b-teal-400 p-4 flex flex-col items-center text-center shadow-[0_10px_24px_-10px_rgba(45,212,191,0.45)] hover:shadow-[0_14px_30px_-8px_rgba(45,212,191,0.65)] hover:-translate-y-0.5 active:scale-[0.98] transition-all cursor-pointer uppercase"
               >
-                <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-teal-400 to-emerald-600 flex items-center justify-center shadow-lg shadow-teal-500/30 mb-4">
-                  <Scale className="w-7 h-7 text-white" />
+                <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-teal-400 to-emerald-600 flex items-center justify-center shadow-lg shadow-teal-500/30 mb-2.5">
+                  <Scale className="w-5 h-5 text-white" />
                 </div>
-                <span className="text-sm md:text-base font-extrabold tracking-wider text-white whitespace-nowrap">
+                <span className="text-xs md:text-sm font-extrabold tracking-wider text-white whitespace-nowrap">
                   EZFW MAKER
                 </span>
-                <span className="text-xs font-sans normal-case text-slate-300/80 mt-1">
+                <span className="text-[11px] font-sans normal-case text-slate-300/80 mt-0.5">
                   Calculate &amp; export EZFW
                 </span>
-                <div className="mt-4 w-7 h-7 rounded-full border border-teal-400/60 flex items-center justify-center text-teal-300 group-hover:bg-teal-500/20 group-hover:translate-x-0.5 transition-all">
-                  <ArrowRight className="w-3.5 h-3.5" />
+                <div className="mt-2.5 w-6 h-6 rounded-full border border-teal-400/60 flex items-center justify-center text-teal-300 group-hover:bg-teal-500/20 group-hover:translate-x-0.5 transition-all">
+                  <ArrowRight className="w-3 h-3" />
                 </div>
               </button>
 
@@ -1496,19 +1496,19 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => navigateToPage('admin-login')}
-                className="group w-full sm:w-[calc(50%-0.625rem)] lg:w-[calc(33.333%-0.875rem)] bg-slate-950/65 hover:bg-slate-900/80 backdrop-blur-xl rounded-2xl border border-slate-700/60 border-b-2 border-b-amber-400 p-6 flex flex-col items-center text-center shadow-[0_12px_32px_-12px_rgba(245,158,11,0.45)] hover:shadow-[0_16px_38px_-10px_rgba(245,158,11,0.65)] hover:-translate-y-0.5 active:scale-[0.98] transition-all cursor-pointer uppercase"
+                className="group w-full sm:w-[calc(50%-0.45rem)] lg:w-[calc(25%-0.66rem)] bg-slate-950/65 hover:bg-slate-900/85 backdrop-blur-xl rounded-2xl border border-slate-700/60 border-b-2 border-b-amber-400 p-4 flex flex-col items-center text-center shadow-[0_10px_24px_-10px_rgba(245,158,11,0.45)] hover:shadow-[0_14px_30px_-8px_rgba(245,158,11,0.65)] hover:-translate-y-0.5 active:scale-[0.98] transition-all cursor-pointer uppercase"
               >
-                <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-amber-400 to-orange-600 flex items-center justify-center shadow-lg shadow-amber-500/30 mb-4">
-                  <Lock className="w-7 h-7 text-white" />
+                <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-amber-400 to-orange-600 flex items-center justify-center shadow-lg shadow-amber-500/30 mb-2.5">
+                  <Lock className="w-5 h-5 text-white" />
                 </div>
-                <span className="text-sm md:text-base font-extrabold tracking-wider text-white whitespace-nowrap">
+                <span className="text-xs md:text-sm font-extrabold tracking-wider text-white whitespace-nowrap">
                   ADMIN ONLY
                 </span>
-                <span className="text-xs font-sans normal-case text-slate-300/80 mt-1">
+                <span className="text-[11px] font-sans normal-case text-slate-300/80 mt-0.5">
                   Admin access &amp; settings
                 </span>
-                <div className="mt-4 w-7 h-7 rounded-full border border-amber-400/60 flex items-center justify-center text-amber-300 group-hover:bg-amber-500/20 group-hover:translate-x-0.5 transition-all">
-                  <ArrowRight className="w-3.5 h-3.5" />
+                <div className="mt-2.5 w-6 h-6 rounded-full border border-amber-400/60 flex items-center justify-center text-amber-300 group-hover:bg-amber-500/20 group-hover:translate-x-0.5 transition-all">
+                  <ArrowRight className="w-3 h-3" />
                 </div>
               </button>
             </div>
@@ -1517,7 +1517,7 @@ export default function App() {
             <button
               type="button"
               onClick={handleLogout}
-              className="mt-8 py-2.5 px-7 rounded-full bg-slate-950/65 hover:bg-slate-900/90 backdrop-blur-md text-slate-200 font-semibold text-xs tracking-widest transition-all flex items-center justify-center gap-2 cursor-pointer border border-slate-600/70 shadow-lg uppercase"
+              className="mt-5 py-2 px-6 rounded-full bg-slate-950/65 hover:bg-slate-900/90 backdrop-blur-md text-slate-200 font-semibold text-xs tracking-widest transition-all flex items-center justify-center gap-2 cursor-pointer border border-slate-600/70 shadow-lg uppercase"
             >
               <LogOut className="w-3.5 h-3.5" />
               <span>LOG OUT / PREVIOUS</span>
