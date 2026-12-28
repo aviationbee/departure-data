@@ -172,6 +172,7 @@ USBA-${(user.usbaId || 'N/A').toUpperCase()} II DAC APT II`;
     .replace(/^9H/, '')
     .replace(/^TC/, '');
   const isTc737 = ['SPR', 'SPH'].includes(cleanRegForConfig);
+  const is9hA320 = ['SWD', 'SWE'].includes(cleanRegForConfig);
   const seatConfig = getSeatConfig(cleanRegForConfig || data.acRegSuffix);
 
   const siLines: string[] = [];
@@ -242,6 +243,15 @@ USBA-${(user.usbaId || 'N/A').toUpperCase()} II DAC APT II`;
           `CPT43- ${parseInt(dist43, 10) > 0 ? 'BAG/CGO BY' : 'NIL'}\n\n` +
           `${destination} FRE 0 POS 0 BAG ${data.baggagePcs || '0'} PCS /${data.baggageWeight || '0'} KGS EQP 0 TRA 0\n` +
           `${destination} FRE 0 POS 0 CGO ${data.cargoPcs || '0'} PCS/ ${data.cargoWeight || '0'} KGS EQP 0 TRA 0\n`;
+      } else if (is9hA320) {
+        ldm = `LDM\nBS${data.flightNoSuffix}/${formatDate(data.date, 'DDMONYY')}.${regLdm}.${seatConfig}.${data.configure}\n` +
+          `-${destination}.${data.paxMale || '00'}/${data.paxFemale || '00'}/${data.paxChild || '00'}/${data.paxInfant || '00'}.T.${totalLoad}.1/${dist1}.3/${dist3}.4/${dist4}.5/${dist5}.PAX.00/${data.paxTotal || '000'}.PAD/0/0\n` +
+          `CPT1- ${parseInt(dist1, 10) > 0 ? 'BAG/CGO BY' : 'NIL'}\n` +
+          `CPT3- ${parseInt(dist3, 10) > 0 ? 'BAG/CGO BY' : 'NIL'}\n` +
+          `CPT4- ${parseInt(dist4, 10) > 0 ? 'BAG/CGO BY' : 'NIL'}\n` +
+          `CPT5- ${parseInt(dist5, 10) > 0 ? 'BAG/CGO BY' : 'NIL'}\n\n` +
+          `${destination} FRE 0 POS 0 BAG ${data.baggagePcs || '0'} PCS /${data.baggageWeight || '0'} KGS EQP 0 TRA 0\n` +
+          `${destination} FRE 0 POS 0 CGO ${data.cargoPcs || '0'} PCS/ ${data.cargoWeight || '0'} KGS EQP 0 TRA 0\n`;
       } else {
         ldm = `LDM\nBS${data.flightNoSuffix}/${formatDate(data.date, 'DDMONYY')}.${regLdm}.${seatConfig}.${data.configure}\n` +
           `-${destination}.${data.paxMale || '00'}/${data.paxFemale || '00'}/${data.paxChild || '00'}/${data.paxInfant || '00'}.T.${totalLoad}.1/${dist1}.2/${dist2}.3/${dist3}.4/${dist4}.PAX.00/${data.paxTotal || '000'}.PAD/0/0\n` +
@@ -276,6 +286,8 @@ USBA-${(user.usbaId || 'N/A').toUpperCase()} II DAC APT II`;
 
       const holdDists = isTc737
         ? `11/${dist11}.12/${dist12}.13/${dist13}.41/${dist41}.42/${dist42}.43/${dist43}.`
+        : is9hA320
+        ? `1/${dist1}.3/${dist3}.4/${dist4}.5/${dist5}.`
         : isAirbus
         ? `1/${dist1}.2/${dist2}.3/${dist3}.4/${dist4}.5/${dist5}.`
         : `1/${dist1}.2/${dist2}.3/${dist3}.4/${dist4}.`;
@@ -310,6 +322,11 @@ USBA-${(user.usbaId || 'N/A').toUpperCase()} II DAC APT II`;
         cptLines.push(getCptLine(41, dist41));
         cptLines.push(getCptLine(42, dist42));
         cptLines.push(getCptLine(43, dist43));
+      } else if (is9hA320) {
+        cptLines.push(getCptLine(1, dist1));
+        cptLines.push(getCptLine(3, dist3));
+        cptLines.push(getCptLine(4, dist4));
+        cptLines.push(getCptLine(5, dist5));
       } else if (isAirbus) {
         cptLines.push(getCptLine(1, dist1));
         cptLines.push(getCptLine(2, dist2));
@@ -338,6 +355,8 @@ USBA-${(user.usbaId || 'N/A').toUpperCase()} II DAC APT II`;
       let loadLineMct = '';
       if (isTc737) {
         loadLineMct = `-${destination}.${data.paxMale || '00'}/${data.paxFemale || '00'}/${data.paxChild || '00'}/${data.paxInfant || '00'}.T.${totalLoad}.11/${dist11}.12/${dist12}.13/${dist13}.41/${dist41}.42/${dist42}.43/${dist43}.PAX.00/${data.paxTotal || '000'}.PAD/0/0`;
+      } else if (is9hA320) {
+        loadLineMct = `-${destination}.${data.paxMale || '00'}/${data.paxFemale || '00'}/${data.paxChild || '00'}/${data.paxInfant || '00'}.T.${totalLoad}.1/${dist1}.3/${dist3}.4/${dist4}.5/${dist5}.PAX.00/${data.paxTotal || '000'}.PAD/0/0`;
       } else if (regLdm.includes('AL')) {
         loadLineMct = `-${destination}.${data.paxMale || '00'}/${data.paxFemale || '00'}/${data.paxChild || '00'}/${data.paxInfant || '00'}.T.${totalLoad}.1/${dist1}.2/${dist2}.3/${dist3}.4/${dist4}.5/${dist5}.PAX.00/${data.paxTotal || '000'}.PAD/0/0`;
       } else {
@@ -374,6 +393,8 @@ USBA-${(user.usbaId || 'N/A').toUpperCase()} II DAC APT II`;
 
       const dists = isTc737
         ? `.11/${dist11}.12/${dist12}.13/${dist13}.41/${dist41}.42/${dist42}.43/${dist43}`
+        : is9hA320
+        ? `.1/${dist1}.3/${dist3}.4/${dist4}.5/${dist5}`
         : isAirbus
         ? `.1/${dist1}.2/${dist2}.3/${dist3}.4/${dist4}.5/${dist5}`
         : `.1/${dist1}.2/${dist2}.3/${dist3}.4/${dist4}`;
@@ -406,6 +427,8 @@ USBA-${(user.usbaId || 'N/A').toUpperCase()} II DAC APT II`;
 
       const distsCCU = isTc737
         ? `.11/${dist11}.12/${dist12}.13/${dist13}.41/${dist41}.42/${dist42}.43/${dist43}`
+        : is9hA320
+        ? `.1/${dist1}.3/${dist3}.4/${dist4}.5/${dist5}`
         : isAirbus
         ? `.1/${dist1}.2/${dist2}.3/${dist3}.4/${dist4}.5/${dist5}`
         : `.1/${dist1}.2/${dist2}.3/${dist3}.4/${dist4}`;
@@ -440,6 +463,8 @@ USBA-${(user.usbaId || 'N/A').toUpperCase()} II DAC APT II`;
 
       const distsDefault = isTc737
         ? `.11/${dist11}.12/${dist12}.13/${dist13}.41/${dist41}.42/${dist42}.43/${dist43}`
+        : is9hA320
+        ? `.1/${dist1}.3/${dist3}.4/${dist4}.5/${dist5}`
         : isAirbus
         ? `.1/${dist1}.2/${dist2}.3/${dist3}.4/${dist4}.5/${dist5}`
         : `.1/${dist1}.2/${dist2}.3/${dist3}.4/${dist4}`;

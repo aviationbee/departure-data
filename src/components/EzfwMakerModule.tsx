@@ -31,6 +31,8 @@ interface EzfwRow {
   origin: string;
   dest: string;
   adult: number | string;
+  male?: number | string;
+  female?: number | string;
   child: number | string;
   infant: number | string;
   totalPax: number | string;
@@ -77,6 +79,8 @@ const AIRCRAFT_DATABASE: Record<string, Record<string, number>> = {
     '2/4': 42277, '2/5': 42352, '2/6': 42427,
     '3/0': 42062, '3/1': 42137, '3/2': 42212, '3/3': 42287, '3/4': 42362, '3/5': 42437, '3/6': 42512,
   },
+  SWD: { '2/4': 41975 },
+  SWE: { '2/4': 41995 },
   ATR_GENERIC: { '2/2': 14015, '3/2': 14095, '2/0': 13865, '3/0': 13945 },
 };
 
@@ -95,28 +99,68 @@ const STATION_LIST = [
   'JED', 'KUL', 'MLE', 'SIN', 'BKK', 'CAN', 'MAA', 'DOH', 'MCT',
 ];
 
-const ADULT_WEIGHT = 75;
-const CHILD_WEIGHT = 35;
-const INFANT_WEIGHT = 10;
 const ULD_WEIGHT = 68;
 const PMC_WEIGHT = 97;
 
+function getAircraftKey(input: string): string {
+  const upper = (input || '').trim().toUpperCase();
+  return upper
+    .replace(/^(S2-|HS-|PK-|9H-|TC-)/, '')
+    .replace(/^PK(?=BB[GH]$)/, '')
+    .replace(/^HS(?=SXA$)/, '')
+    .replace(/^9H(?=SAU$|SW[DE]$)/, '')
+    .replace(/^TC(?=SP[RH]$)/, '');
+}
+
+function formatDisplayReg(input: string): string {
+  const raw = (input || '').trim().toUpperCase();
+  const key = getAircraftKey(raw);
+  if (['BBG', 'BBH'].includes(key)) return `PK-${key}`;
+  if (key === 'SXA') return 'HS-SXA';
+  if (['SPH', 'SPR'].includes(key)) return `TC-${key}`;
+  if (['SWD', 'SWE'].includes(key)) return `9H-${key}`;
+  if (key.length === 3) return `S2-${key}`;
+  return raw;
+}
+
+function getPassengerWeights(input: string): {
+  male: number;
+  female: number;
+  child: number;
+  infant: number;
+} {
+  const key = getAircraftKey(input);
+  if (key === 'SPH' || key === 'SPR') {
+    return { male: 84, female: 75, child: 35, infant: 10 };
+  }
+  if (key === 'SWD' || key === 'SWE') {
+    return { male: 88, female: 70, child: 35, infant: 0 };
+  }
+  return { male: 75, female: 75, child: 35, infant: 10 };
+}
+
 function getAircraftType(input: string): 'AIRBUS' | 'ATR' | 'BOEING' {
   if (!input) return 'BOEING';
-  const upper = input.toUpperCase();
-  const key = upper.includes('-') ? upper.split('-')[1] : upper;
+  const key = getAircraftKey(input);
 
   if (key.startsWith('AL')) return 'AIRBUS';
   if (key.startsWith('AK')) return 'ATR';
-  if (key.startsWith('AJ') || key.startsWith('BB') || key === 'SXA' || key === 'SPH' || key === 'SPR') {
+  if (
+    key.startsWith('AJ') ||
+    key.startsWith('BB') ||
+    key === 'SXA' ||
+    key === 'SPH' ||
+    key === 'SPR' ||
+    key === 'SWD' ||
+    key === 'SWE'
+  ) {
     return 'BOEING';
   }
   return 'BOEING';
 }
 
 function getAircraftMaxZFW(regCode: string): number {
-  const upper = regCode.toUpperCase();
-  const key = upper.includes('-') ? upper.split('-')[1] : upper;
+  const key = getAircraftKey(regCode);
 
   if (key === 'SXA') return 61000;
   if (key === 'BBG') return 61688;
@@ -129,8 +173,7 @@ function getAircraftMaxZFW(regCode: string): number {
 }
 
 function getCrewConfOptions(regInput: string): string[] {
-  const upper = regInput.toUpperCase();
-  const key = upper.includes('-') ? upper.split('-')[1] : upper;
+  const key = getAircraftKey(regInput);
 
   if (['ALA', 'ALB', 'ALD'].includes(key)) {
     return ['2/0', '2/9', '2/10', '2/11', '3/0', '3/9', '3/10', '3/11', '4/0', '4/9', '4/10', '4/11'];
@@ -141,6 +184,9 @@ function getCrewConfOptions(regInput: string): string[] {
   }
   if (['SPH', 'SPR'].includes(key)) {
     return ['2/4', '2/5', '2/6', '3/0', '3/1', '3/2', '3/3', '3/4', '3/5', '3/6'];
+  }
+  if (['SWD', 'SWE'].includes(key)) {
+    return ['2/4'];
   }
   if (key.startsWith('AK')) {
     return ['2/2', '3/2', '2/0', '3/0'];
@@ -161,7 +207,8 @@ function getPerPaxBagWeight(from: string, dest: string): number {
 function computeEzfwValue(params: {
   acReg: string;
   crewConf: string;
-  adult: string;
+  male: string;
+  female: string;
   child: string;
   infant: string;
   bag: string;
@@ -169,15 +216,16 @@ function computeEzfwValue(params: {
   uld: string;
   pmc: string;
 }): string {
-  const inputRaw = params.acReg.toUpperCase();
-  const key = inputRaw.includes('-') ? inputRaw.split('-')[1] : inputRaw;
+  const key = getAircraftKey(params.acReg);
+  const effectiveCrewConf = ['SWD', 'SWE'].includes(key) ? '2/4' : params.crewConf;
   let dow = 0;
 
-  if (key === 'SXA') dow = AIRCRAFT_DATABASE.SXA[params.crewConf] || 0;
-  else if (key.startsWith('AK')) dow = AIRCRAFT_DATABASE.ATR_GENERIC[params.crewConf] || 0;
-  else if (AIRCRAFT_DATABASE[key]) dow = AIRCRAFT_DATABASE[key][params.crewConf] || 0;
+  if (key === 'SXA') dow = AIRCRAFT_DATABASE.SXA[effectiveCrewConf] || 0;
+  else if (key.startsWith('AK')) dow = AIRCRAFT_DATABASE.ATR_GENERIC[effectiveCrewConf] || 0;
+  else if (AIRCRAFT_DATABASE[key]) dow = AIRCRAFT_DATABASE[key][effectiveCrewConf] || 0;
 
-  const adultNum = parseInt(params.adult, 10) || 0;
+  const maleNum = parseInt(params.male, 10) || 0;
+  const femaleNum = parseInt(params.female, 10) || 0;
   const childNum = parseInt(params.child, 10) || 0;
   const infantNum = parseInt(params.infant, 10) || 0;
   const bagNum = parseFloat(params.bag) || 0;
@@ -185,9 +233,13 @@ function computeEzfwValue(params: {
   const uldNum = parseFloat(params.uld) || 0;
   const pmcNum = parseFloat(params.pmc) || 0;
 
+  const weights = getPassengerWeights(key);
   const type = getAircraftType(key);
   const totalPassengerWeight =
-    adultNum * ADULT_WEIGHT + childNum * CHILD_WEIGHT + infantNum * INFANT_WEIGHT;
+    maleNum * weights.male +
+    femaleNum * weights.female +
+    childNum * weights.child +
+    infantNum * weights.infant;
   const extraWeight = type === 'AIRBUS' ? uldNum * ULD_WEIGHT + pmcNum * PMC_WEIGHT : 0;
 
   const ezfw = totalPassengerWeight + bagNum + cgoNum + extraWeight + dow;
@@ -297,7 +349,8 @@ export const EzfwMakerModule: React.FC<Props> = ({
   const [fltNo, setFltNo] = useState('');
   const [fromStation, setFromStation] = useState('');
   const [destStation, setDestStation] = useState('');
-  const [adult, setAdult] = useState('');
+  const [male, setMale] = useState('');
+  const [female, setFemale] = useState('');
   const [child, setChild] = useState('');
   const [infant, setInfant] = useState('');
   const [totalPax, setTotalPax] = useState('');
@@ -318,6 +371,8 @@ export const EzfwMakerModule: React.FC<Props> = ({
   const formattedUsbaId = rawUsbaId.startsWith('USBA-') ? rawUsbaId : `USBA-${rawUsbaId}`;
 
   const isAirbus = useMemo(() => getAircraftType(acReg) === 'AIRBUS', [acReg]);
+  const isFixedCrewConf = useMemo(() => ['SWD', 'SWE'].includes(getAircraftKey(acReg)), [acReg]);
+  const paxWeights = useMemo(() => getPassengerWeights(acReg), [acReg]);
   const crewConfOptions = useMemo(() => getCrewConfOptions(acReg), [acReg]);
 
   const persistData = (nextSession: string, nextDate: string, nextTable: EzfwRow[]) => {
@@ -340,11 +395,17 @@ export const EzfwMakerModule: React.FC<Props> = ({
 
   const handleRegChange = (rawVal: string) => {
     const upper = rawVal.toUpperCase();
+    const key = getAircraftKey(upper);
+    const fixed24 = ['SWD', 'SWE'].includes(key);
+    const nextCrewConf = fixed24 ? '2/4' : crewConf;
     const airbusNow = getAircraftType(upper) === 'AIRBUS';
     const nextUld = airbusNow ? uld : '';
     const nextPmc = airbusNow ? pmc : '';
 
     setAcReg(upper);
+    if (fixed24) {
+      setCrewConf('2/4');
+    }
     if (!airbusNow) {
       setUld('');
       setPmc('');
@@ -352,8 +413,9 @@ export const EzfwMakerModule: React.FC<Props> = ({
     setEzfw(
       computeEzfwValue({
         acReg: upper,
-        crewConf,
-        adult,
+        crewConf: nextCrewConf,
+        male,
+        female,
         child,
         infant,
         bag,
@@ -365,12 +427,14 @@ export const EzfwMakerModule: React.FC<Props> = ({
   };
 
   const handleCrewConfChange = (val: string) => {
+    if (isFixedCrewConf) return;
     setCrewConf(val);
     setEzfw(
       computeEzfwValue({
         acReg,
         crewConf: val,
-        adult,
+        male,
+        female,
         child,
         infant,
         bag,
@@ -387,14 +451,16 @@ export const EzfwMakerModule: React.FC<Props> = ({
     if (org && des) {
       setFromStation(org);
       setDestStation(des);
-      const bagPaying = (parseInt(adult, 10) || 0) + (parseInt(child, 10) || 0);
+      const bagPaying =
+        (parseInt(male, 10) || 0) + (parseInt(female, 10) || 0) + (parseInt(child, 10) || 0);
       const nextBag = (bagPaying * getPerPaxBagWeight(org, des)).toFixed(0);
       setBag(nextBag);
       setEzfw(
         computeEzfwValue({
           acReg,
           crewConf,
-          adult,
+          male,
+          female,
           child,
           infant,
           bag: nextBag,
@@ -409,14 +475,16 @@ export const EzfwMakerModule: React.FC<Props> = ({
   const handleRouteChange = (nextFrom: string, nextDest: string) => {
     setFromStation(nextFrom);
     setDestStation(nextDest);
-    const bagPaying = (parseInt(adult, 10) || 0) + (parseInt(child, 10) || 0);
+    const bagPaying =
+      (parseInt(male, 10) || 0) + (parseInt(female, 10) || 0) + (parseInt(child, 10) || 0);
     const nextBag = (bagPaying * getPerPaxBagWeight(nextFrom, nextDest)).toFixed(0);
     setBag(nextBag);
     setEzfw(
       computeEzfwValue({
         acReg,
         crewConf,
-        adult,
+        male,
+        female,
         child,
         infant,
         bag: nextBag,
@@ -427,21 +495,24 @@ export const EzfwMakerModule: React.FC<Props> = ({
     );
   };
 
-  const handlePaxChange = (field: 'adult' | 'child' | 'infant', val: string) => {
-    const nextAdult = field === 'adult' ? val : adult;
+  const handlePaxChange = (field: 'male' | 'female' | 'child' | 'infant', val: string) => {
+    const nextMale = field === 'male' ? val : male;
+    const nextFemale = field === 'female' ? val : female;
     const nextChild = field === 'child' ? val : child;
     const nextInfant = field === 'infant' ? val : infant;
 
-    if (field === 'adult') setAdult(val);
+    if (field === 'male') setMale(val);
+    if (field === 'female') setFemale(val);
     if (field === 'child') setChild(val);
     if (field === 'infant') setInfant(val);
 
-    const aNum = parseInt(nextAdult, 10) || 0;
+    const mNum = parseInt(nextMale, 10) || 0;
+    const fNum = parseInt(nextFemale, 10) || 0;
     const cNum = parseInt(nextChild, 10) || 0;
     const iNum = parseInt(nextInfant, 10) || 0;
-    setTotalPax(String(aNum + cNum + iNum));
+    setTotalPax(String(mNum + fNum + cNum + iNum));
 
-    const bagPaying = aNum + cNum;
+    const bagPaying = mNum + fNum + cNum;
     const nextBag = (bagPaying * getPerPaxBagWeight(fromStation, destStation)).toFixed(0);
     setBag(nextBag);
 
@@ -449,7 +520,8 @@ export const EzfwMakerModule: React.FC<Props> = ({
       computeEzfwValue({
         acReg,
         crewConf,
-        adult: nextAdult,
+        male: nextMale,
+        female: nextFemale,
         child: nextChild,
         infant: nextInfant,
         bag: nextBag,
@@ -475,7 +547,8 @@ export const EzfwMakerModule: React.FC<Props> = ({
       computeEzfwValue({
         acReg,
         crewConf,
-        adult,
+        male,
+        female,
         child,
         infant,
         bag: nextBag,
@@ -488,7 +561,8 @@ export const EzfwMakerModule: React.FC<Props> = ({
 
   const clearInputs = () => {
     setFltNo('');
-    setAdult('');
+    setMale('');
+    setFemale('');
     setChild('');
     setInfant('');
     setTotalPax('');
@@ -570,9 +644,12 @@ export const EzfwMakerModule: React.FC<Props> = ({
           parts[i].startsWith('PK-') ||
           parts[i].startsWith('HS-') ||
           parts[i].startsWith('TC-') ||
+          parts[i].startsWith('9H-') ||
           parts[i] === 'SXA' ||
           parts[i] === 'SPH' ||
-          parts[i] === 'SPR'
+          parts[i] === 'SPR' ||
+          parts[i] === 'SWD' ||
+          parts[i] === 'SWE'
         ) {
           reg = parts[i];
           break;
@@ -612,14 +689,14 @@ export const EzfwMakerModule: React.FC<Props> = ({
     });
 
     const newRows: EzfwRow[] = flightsToAdd.map((flt) => {
-      let key = flt.reg;
-      if (key && key.includes('-')) key = key.split('-')[1];
+      const key = getAircraftKey(flt.reg);
 
       const type = getAircraftType(key || '');
 
       let defaultCrewConf = '';
       if (key) {
-        if (type === 'AIRBUS') defaultCrewConf = '2/10';
+        if (key === 'SWD' || key === 'SWE') defaultCrewConf = '2/4';
+        else if (type === 'AIRBUS') defaultCrewConf = '2/10';
         else if (type === 'BOEING') defaultCrewConf = '2/5';
         else if (type === 'ATR') defaultCrewConf = '2/2';
       }
@@ -638,7 +715,7 @@ export const EzfwMakerModule: React.FC<Props> = ({
 
       const perPaxBagWeight = getPerPaxBagWeight(flt.origin, flt.dest);
       const bagWeight = finalPax * perPaxBagWeight;
-      const paxWeight = finalPax * 75;
+      const paxWeight = finalPax * getPassengerWeights(key).male;
       const computedEzfw = dow + paxWeight + bagWeight;
 
       const maxZfw = getAircraftMaxZFW(flt.reg || type);
@@ -646,10 +723,7 @@ export const EzfwMakerModule: React.FC<Props> = ({
       const statusText = isLimitCrossed ? 'LIMIT CROSSED' : 'WITHIN LIMIT';
       const finalEZFWValue = isLimitCrossed ? maxZfw : computedEzfw;
 
-      let displayReg = flt.reg || type;
-      if (key === 'SXA') displayReg = 'HS-SXA';
-      else if (key === 'SPH') displayReg = 'TC-SPH';
-      else if (key === 'SPR') displayReg = 'TC-SPR';
+      const displayReg = formatDisplayReg(flt.reg || type);
 
       return {
         reg: displayReg,
@@ -659,6 +733,8 @@ export const EzfwMakerModule: React.FC<Props> = ({
         origin: flt.origin,
         dest: flt.dest,
         adult: finalPax,
+        male: finalPax,
+        female: 0,
         child: 0,
         infant: 0,
         totalPax: finalPax,
@@ -704,22 +780,23 @@ export const EzfwMakerModule: React.FC<Props> = ({
       displayEZFW = maxZfw;
     }
 
-    let displayReg = acReg;
-    const key = acReg.includes('-') ? acReg.split('-')[1] : acReg;
-
-    if (['BBG', 'BBH'].includes(key)) displayReg = `PK-${key}`;
-    else if (key === 'SXA') displayReg = 'HS-SXA';
-    else if (['SPH', 'SPR'].includes(key)) displayReg = `TC-${key}`;
-    else if (key.length === 3) displayReg = `S2-${key}`;
+    const key = getAircraftKey(acReg);
+    const finalCrewConf = ['SWD', 'SWE'].includes(key) ? '2/4' : crewConf;
+    const displayReg = formatDisplayReg(acReg);
+    const maleNum = parseInt(male, 10) || 0;
+    const femaleNum = parseInt(female, 10) || 0;
+    const adultTotal = maleNum + femaleNum;
 
     const rowObject: EzfwRow = {
       reg: displayReg,
       regCode: acReg,
-      crewConf,
+      crewConf: finalCrewConf,
       fltNo: `BS-${fltNo}`,
       origin: fromStation || '',
       dest: destStation || '',
-      adult: adult || 0,
+      adult: adultTotal,
+      male: maleNum,
+      female: femaleNum,
       child: child || 0,
       infant: infant || 0,
       bag: bag || 0,
@@ -757,18 +834,23 @@ export const EzfwMakerModule: React.FC<Props> = ({
   const editRow = (index: number) => {
     const data = tableData[index];
     if (!data) return;
+    const key = getAircraftKey(data.regCode || data.reg);
     setEditingIndex(index);
     setAcReg(data.regCode);
-    setCrewConf(data.crewConf);
+    setCrewConf(['SWD', 'SWE'].includes(key) ? '2/4' : data.crewConf);
     setFltNo(data.fltNo.replace(/^BS-/, ''));
     setFromStation(data.origin);
     setDestStation(data.dest);
-    setAdult(String(data.adult));
+    const mVal = data.male !== undefined ? String(data.male) : String(data.adult ?? '');
+    const fVal = data.female !== undefined ? String(data.female) : '0';
+    setMale(mVal);
+    setFemale(fVal);
     setChild(String(data.child));
     setInfant(String(data.infant));
 
     const tot =
-      (parseInt(String(data.adult), 10) || 0) +
+      (parseInt(mVal, 10) || 0) +
+      (parseInt(fVal, 10) || 0) +
       (parseInt(String(data.child), 10) || 0) +
       (parseInt(String(data.infant), 10) || 0);
     setTotalPax(String(tot));
@@ -972,6 +1054,8 @@ export const EzfwMakerModule: React.FC<Props> = ({
               <option value="HS-SXA" />
               <option value="TC-SPH" />
               <option value="TC-SPR" />
+              <option value="9H-SWD" />
+              <option value="9H-SWE" />
               <option value="S2-AKA" />
               <option value="S2-AKB" />
               <option value="S2-AKC" />
@@ -985,10 +1069,16 @@ export const EzfwMakerModule: React.FC<Props> = ({
             <input
               list="ezfwCrewConfList"
               type="text"
+              readOnly={isFixedCrewConf}
               value={crewConf}
               onChange={(e) => handleCrewConfChange(e.target.value)}
               placeholder="CREW CONF"
-              className={inputClass}
+              title={isFixedCrewConf ? 'FIXED 2/4 FOR 9H-SWD / 9H-SWE' : undefined}
+              className={
+                isFixedCrewConf
+                  ? 'w-full h-[45px] px-3 rounded-lg bg-slate-200 text-slate-900 font-black text-sm uppercase cursor-not-allowed'
+                  : inputClass
+              }
             />
             <datalist id="ezfwCrewConfList">
               {crewConfOptions.map((opt) => (
@@ -1046,22 +1136,39 @@ export const EzfwMakerModule: React.FC<Props> = ({
         {/* MID GRID */}
         <div
           className={`grid grid-cols-2 sm:grid-cols-3 ${
-            isAirbus ? 'lg:grid-cols-8' : 'lg:grid-cols-6'
+            isAirbus ? 'lg:grid-cols-9' : 'lg:grid-cols-7'
           } gap-3 mb-4`}
         >
           <div className="flex flex-col">
-            <label className="text-[11px] font-bold text-slate-200 mb-1 tracking-wider">ADULT</label>
+            <label className="text-[11px] font-bold text-slate-200 mb-1 tracking-wider">
+              MALE (x{paxWeights.male})
+            </label>
             <input
               type="number"
               placeholder="0"
-              value={adult}
-              onChange={(e) => handlePaxChange('adult', e.target.value)}
+              value={male}
+              onChange={(e) => handlePaxChange('male', e.target.value)}
               className={inputClass}
             />
           </div>
 
           <div className="flex flex-col">
-            <label className="text-[11px] font-bold text-slate-200 mb-1 tracking-wider">CHILD</label>
+            <label className="text-[11px] font-bold text-slate-200 mb-1 tracking-wider">
+              FEMALE (x{paxWeights.female})
+            </label>
+            <input
+              type="number"
+              placeholder="0"
+              value={female}
+              onChange={(e) => handlePaxChange('female', e.target.value)}
+              className={inputClass}
+            />
+          </div>
+
+          <div className="flex flex-col">
+            <label className="text-[11px] font-bold text-slate-200 mb-1 tracking-wider">
+              CHILD (x{paxWeights.child})
+            </label>
             <input
               type="number"
               placeholder="0"
@@ -1072,7 +1179,9 @@ export const EzfwMakerModule: React.FC<Props> = ({
           </div>
 
           <div className="flex flex-col">
-            <label className="text-[11px] font-bold text-slate-200 mb-1 tracking-wider">INFANT</label>
+            <label className="text-[11px] font-bold text-slate-200 mb-1 tracking-wider">
+              INFANT (x{paxWeights.infant})
+            </label>
             <input
               type="number"
               placeholder="0"

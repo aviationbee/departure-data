@@ -27,6 +27,8 @@ export const AIRCRAFT_DATABASE: { [reg: string]: AircraftInfo } = {
   BBG: { regSuffix: 'BBG', fullReg: 'PK-BBG', type: 'BOEING 737', seat: 186, configNote: 'ALL ECONOMY' },
   SPR: { regSuffix: 'SPR', fullReg: 'TC-SPR', type: 'BOEING 737', seat: 189, configNote: 'ALL ECONOMY' },
   SPH: { regSuffix: 'SPH', fullReg: 'TC-SPH', type: 'BOEING 737', seat: 189, configNote: 'ALL ECONOMY' },
+  SWD: { regSuffix: 'SWD', fullReg: '9H-SWD', type: 'AIRBUS 320', seat: 180, configNote: 'ALL ECONOMY' },
+  SWE: { regSuffix: 'SWE', fullReg: '9H-SWE', type: 'AIRBUS 320', seat: 180, configNote: 'ALL ECONOMY' },
 };
 
 export const AC_REG_KEYS = Object.keys(AIRCRAFT_DATABASE);
@@ -147,7 +149,7 @@ export function getAircraftDetails(regInput: string): AircraftInfo {
     .replace(/^(S2-|HS-|PK-|9H-|TC-)/, '')
     .replace(/^PK(?=BB[GH]$)/, '')
     .replace(/^HS(?=SXA$)/, '')
-    .replace(/^9H(?=SAU$)/, '')
+    .replace(/^9H(?=SAU$|SW[DE]$)/, '')
     .replace(/^TC(?=SP[RH]$)/, '');
   if (AIRCRAFT_DATABASE[clean]) {
     return AIRCRAFT_DATABASE[clean];
