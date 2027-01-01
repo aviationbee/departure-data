@@ -90,13 +90,13 @@ const BAGGAGE_OUT: Record<string, number> = {
 };
 
 const BAGGAGE_IN: Record<string, number> = {
-  MAA: 30, MLE: 35, BKK: 30, KUL: 35, SIN: 40, CAN: 40, DXB: 40,
+  MAA: 30, MLE: 35, BKK: 30, KUL: 35, PEN: 35, JHB: 35, SIN: 40, CAN: 40, DXB: 40,
   SHJ: 40, AUH: 40, DOH: 40, JED: 45, RUH: 45, MCT: 38,
 };
 
 const STATION_LIST = [
   'DAC', 'CGP', 'CXB', 'CCU', 'DXB', 'AUH', 'SHJ', 'RUH',
-  'JED', 'KUL', 'MLE', 'SIN', 'BKK', 'CAN', 'MAA', 'DOH', 'MCT',
+  'JED', 'KUL', 'PEN', 'JHB', 'MLE', 'SIN', 'BKK', 'CAN', 'MAA', 'DOH', 'MCT',
 ];
 
 const ULD_WEIGHT = 68;
@@ -196,6 +196,7 @@ function getCrewConfOptions(regInput: string): string[] {
 
 function getPerPaxBagWeight(from: string, dest: string): number {
   if (from === 'CAN' && (dest === 'DAC' || dest === 'CGP')) return 31;
+  if (from === 'PEN' || from === 'JHB') return 35;
   if ((from === 'DAC' && dest === 'CGP') || (from === 'CGP' && dest === 'DAC')) return 15;
   if ((from === 'DAC' && dest === 'CXB') || (from === 'CXB' && dest === 'DAC')) return 10;
   if (from === 'DAC' && dest === 'CCU') return 12;
@@ -251,24 +252,28 @@ function resolveRouteFromFlightNo(fltStr: string): { org: string; des: string } 
   const fltNum = parseInt(fltStr, 10);
   if (isNaN(fltNum)) return { org: '', des: '' };
 
-  if (fltNum === 341) return { org: 'DAC', des: 'DXB' };
-  if (fltNum === 342 || fltNum === 344) return { org: 'DXB', des: 'DAC' };
+  if ([341, 343].includes(fltNum)) return { org: 'DAC', des: 'DXB' };
+  if ([342, 344].includes(fltNum)) return { org: 'DXB', des: 'DAC' };
   if (fltNum >= 141 && fltNum <= 159 && fltNum % 2 !== 0) return { org: 'DAC', des: 'CXB' };
   if (fltNum >= 142 && fltNum <= 160 && fltNum % 2 === 0) return { org: 'CXB', des: 'DAC' };
   if ([201, 203].includes(fltNum)) return { org: 'DAC', des: 'CCU' };
   if ([202, 204].includes(fltNum)) return { org: 'CCU', des: 'DAC' };
-  if ([205, 207].includes(fltNum)) return { org: 'DAC', des: 'MAA' };
-  if ([206, 208].includes(fltNum)) return { org: 'MAA', des: 'DAC' };
+  if ([205, 207, 209].includes(fltNum)) return { org: 'DAC', des: 'MAA' };
+  if ([206, 208, 210].includes(fltNum)) return { org: 'MAA', des: 'DAC' };
   if ([345, 347].includes(fltNum)) return { org: 'DAC', des: 'SHJ' };
   if ([346, 348].includes(fltNum)) return { org: 'SHJ', des: 'DAC' };
-  if (fltNum === 349) return { org: 'DAC', des: 'AUH' };
-  if (fltNum === 350) return { org: 'AUH', des: 'DAC' };
+  if ([349, 351].includes(fltNum)) return { org: 'DAC', des: 'AUH' };
+  if ([350, 352].includes(fltNum)) return { org: 'AUH', des: 'DAC' };
   if ([333, 335].includes(fltNum)) return { org: 'DAC', des: 'DOH' };
   if ([334, 336].includes(fltNum)) return { org: 'DOH', des: 'DAC' };
   if ([321, 323].includes(fltNum)) return { org: 'DAC', des: 'MCT' };
   if ([322, 324].includes(fltNum)) return { org: 'MCT', des: 'DAC' };
-  if ([315, 317].includes(fltNum)) return { org: 'DAC', des: 'KUL' };
-  if ([316, 318].includes(fltNum)) return { org: 'KUL', des: 'DAC' };
+  if ([315, 317, 319].includes(fltNum)) return { org: 'DAC', des: 'KUL' };
+  if ([316, 318, 320].includes(fltNum)) return { org: 'KUL', des: 'DAC' };
+  if ([391, 393].includes(fltNum)) return { org: 'DAC', des: 'PEN' };
+  if ([392, 394].includes(fltNum)) return { org: 'PEN', des: 'DAC' };
+  if ([329, 331].includes(fltNum)) return { org: 'DAC', des: 'JHB' };
+  if ([330, 332].includes(fltNum)) return { org: 'JHB', des: 'DAC' };
   if ([307, 309].includes(fltNum)) return { org: 'DAC', des: 'SIN' };
   if ([308, 310].includes(fltNum)) return { org: 'SIN', des: 'DAC' };
   if ([217, 219].includes(fltNum)) return { org: 'DAC', des: 'BKK' };
@@ -596,7 +601,7 @@ export const EzfwMakerModule: React.FC<Props> = ({
     const parsedFlights: Record<number, ParsedFlt> = {};
     const intlStations = [
       'CCU', 'SIN', 'MLE', 'BKK', 'MCT', 'CAN', 'MAA',
-      'DOH', 'DXB', 'AUH', 'SHJ', 'RUH', 'JED', 'KUL',
+      'DOH', 'DXB', 'AUH', 'SHJ', 'RUH', 'JED', 'KUL', 'PEN', 'JHB',
     ];
 
     lines.forEach((line) => {

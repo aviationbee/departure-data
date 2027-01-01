@@ -304,7 +304,7 @@ export function isLoadControlReport(r: StoredFlightReport): boolean {
   if (raw?.dist?.b1 || raw?.dist?.a1 || raw?.dist?.cpt11 || raw?.dist?.atrFwr || raw?.distB1 || raw?.distCpt11 || raw?.baggageComNo) return true;
   if (
     r.route &&
-    /^(SPD|CXB|CGP|RJH|JSR|BZL|ZYL)-(DXB|SHJ|AUH|RUH|JED|MLE|BKK|MCT|DOH|CCU|MAA|CAN|SIN|KUL)$/i.test(
+    /^(SPD|CXB|CGP|RJH|JSR|BZL|ZYL)-(DXB|SHJ|AUH|RUH|JED|MLE|BKK|MCT|DOH|CCU|MAA|CAN|SIN|KUL|PEN|JHB)$/i.test(
       r.route.trim()
     )
   ) {

@@ -43,6 +43,9 @@ export const STATION_OPTIONS = [
   { code: 'JSR', name: 'JSR - JASHORE' },
   { code: 'BZL', name: 'BZL - BARISHAL' },
   { code: 'ZYL', name: 'ZYL - SYLHET' },
+  { code: 'PEN', name: 'PEN - PENANG' },
+  { code: 'JHB', name: 'JHB - JOHOR BAHRU' },
+  { code: 'SIN', name: 'SIN - SINGAPORE' },
 ];
 
 export function extractStationCode(stn?: string): string {
@@ -83,6 +86,8 @@ const ROUTE_MAP: Record<string, number[]> = {
   'DAC-MAA': [205, 207, 209],
   'DAC-BKK': [217, 219],
   'DAC-KUL': [315, 317, 319],
+  'DAC-PEN': [391, 393],
+  'DAC-JHB': [329, 331],
   'DAC-AUH': [349, 351],
   'DAC-DOH': [333, 335],
   'DAC-MCT': [321, 323],

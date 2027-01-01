@@ -111,6 +111,8 @@ const FLIGHT_DEST_MAP: Record<string, number[]> = {
   CAN: [325, 327],
   SIN: [307, 309],
   KUL: [315, 317, 319],
+  PEN: [391, 393],
+  JHB: [329, 331],
 };
 
 const EXACT_FLIGHT_DEST_MAP: Record<number, string> = {};
@@ -142,6 +144,8 @@ const DESTINATION_OPTIONS = [
   'CCU',
   'MAA',
   'KUL',
+  'PEN',
+  'JHB',
   'DOH',
 ];
 
@@ -353,7 +357,7 @@ export function parseMassFLST(text: string, selectedCategory: string): MassPasse
         }
       } else if (
         currentPax.remarks &&
-        !trimmedLine.match(/^(?:CAN|DAC|CGP|BKK|SIN|KUL|DXB|AUH|SHJ|RUH|JED|SPD|ZYL|CXB|JSR|RJH|BZL)\b/) &&
+        !trimmedLine.match(/^(?:CAN|DAC|CGP|BKK|SIN|KUL|PEN|JHB|DXB|AUH|SHJ|RUH|JED|SPD|ZYL|CXB|JSR|RJH|BZL)\b/) &&
         !trimmedLine.match(/\b(?:ETKT|TKNE)\b/i) &&
         !trimmedLine.match(/[A-Z]+\s*\/\s*[A-Z]/i) &&
         !trimmedLine.match(/^\s*(?:\d+\s+){2,}[A-Z]+/i)

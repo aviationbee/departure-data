@@ -91,6 +91,9 @@ const STATION_OPTIONS = [
   { code: 'JSR', name: 'JSR - JASHORE' },
   { code: 'BZL', name: 'BZL - BARISHAL' },
   { code: 'ZYL', name: 'ZYL - SYLHET' },
+  { code: 'PEN', name: 'PEN - PENANG' },
+  { code: 'JHB', name: 'JHB - JOHOR BAHRU' },
+  { code: 'SIN', name: 'SIN - SINGAPORE' },
 ];
 
 const INITIAL_FORM_DATA: FlightFormData = {
@@ -806,7 +809,7 @@ export default function App() {
     const cleanNum = (loadedData.flightNoSuffix || r.flightNo || '').replace(/\D/g, '');
     const num = parseInt(cleanNum, 10);
     const intlAirports = [
-      'DXB', 'SHJ', 'AUH', 'RUH', 'JED', 'MLE', 'BKK', 'MCT', 'DOH', 'CCU', 'MAA', 'CAN', 'SIN', 'KUL'
+      'DXB', 'SHJ', 'AUH', 'RUH', 'JED', 'MLE', 'BKK', 'MCT', 'DOH', 'CCU', 'MAA', 'CAN', 'SIN', 'KUL', 'PEN', 'JHB'
     ];
     const isIntl =
       (!isNaN(num) && num >= 200) ||
@@ -831,7 +834,7 @@ export default function App() {
     const cleanNum = (loadedData.flightNoSuffix || r.flightNo || '').replace(/\D/g, '');
     const num = parseInt(cleanNum, 10);
     const intlAirports = [
-      'DXB', 'SHJ', 'AUH', 'RUH', 'JED', 'MLE', 'BKK', 'MCT', 'DOH', 'CCU', 'MAA', 'CAN', 'SIN', 'KUL'
+      'DXB', 'SHJ', 'AUH', 'RUH', 'JED', 'MLE', 'BKK', 'MCT', 'DOH', 'CCU', 'MAA', 'CAN', 'SIN', 'KUL', 'PEN', 'JHB'
     ];
     const isIntl =
       (!isNaN(num) && num >= 200) ||
@@ -3300,6 +3303,8 @@ export default function App() {
                     'CAN',
                     'SIN',
                     'KUL',
+                    'PEN',
+                    'JHB',
                   ];
                   const isIntl =
                     (!isNaN(num) && num >= 200) ||

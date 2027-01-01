@@ -98,6 +98,12 @@ export const ROUTE_MAP: { [route: string]: number[] } = {
 
   'DAC-KUL': [315, 317, 319],
   'KUL-DAC': [316, 318, 320],
+
+  'DAC-PEN': [391, 393],
+  'PEN-DAC': [392, 394],
+
+  'DAC-JHB': [329, 331],
+  'JHB-DAC': [330, 332],
 };
 
 export const AIRPORT_NAMES: { [code: string]: string } = {
@@ -123,6 +129,8 @@ export const AIRPORT_NAMES: { [code: string]: string } = {
   CCU: 'Kolkata',
   MAA: 'Chennai',
   MLE: 'Malé',
+  PEN: 'Penang',
+  JHB: 'Johor Bahru',
 };
 
 export const CAPTAIN_SUGGESTIONS = [
