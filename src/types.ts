@@ -4,6 +4,15 @@ export interface UserInfo {
   stationName: string;
 }
 
+export interface TransitInfoItem {
+  pnr: string;
+  paxQty: string;
+  routeDest: string;
+  seatNo: string;
+  bagQty: string;
+  weight: string;
+}
+
 export interface FlightFormData {
   date: string;
   flightNoSuffix: string;
@@ -91,8 +100,11 @@ export interface FlightFormData {
   paxHandling: string;
   noshowPnr?: string;
   ebt?: string;
+  ebtCollected?: string;
+  ebtCurrency?: string;
   transit?: string;
   transitPax?: string;
+  transitItems?: TransitInfoItem[];
   goshowPax?: string;
   rushBag?: string;
   avi?: string;

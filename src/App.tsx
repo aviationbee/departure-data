@@ -26,6 +26,7 @@ import { generateFlightDepartureMessage, parseFlstMessage } from './utils/report
 import {
   exportOutstationFlightStatusXlsx,
   exportStandardFlightReportsXlsx,
+  exportIntlOutstationLdmXlsx,
 } from './utils/excelExport';
 import { DepartureReportTable } from './components/DepartureReportTable';
 import { ArrivalReportTable } from './components/ArrivalReportTable';
@@ -1198,6 +1199,20 @@ export default function App() {
 
   // Download Station's Saved Flight Data as Excel (combines ALL flight data together)
   const handleDownloadStationSavedExcel = () => {
+    const isIntlLdmStation = ['SIN', 'PEN', 'JHB'].includes(currentStationUpper);
+    if (isLcView && isIntlLdmStation) {
+      if (todayStationSavedFlights.length === 0) {
+        showToast('NO SAVED LDM DATA FOUND TO DOWNLOAD!');
+        return;
+      }
+      const fileName = exportIntlOutstationLdmXlsx(
+        todayStationSavedFlights,
+        currentStationUpper
+      );
+      showToast(`EXCEL (.XLSX) DOWNLOADED: ${fileName}`);
+      return;
+    }
+
     if (allStationTodaySavedFlights.length === 0) {
       showToast('NO FLIGHT DATA FOUND TO DOWNLOAD!');
       return;
@@ -1568,7 +1583,13 @@ export default function App() {
                   title="Downloads all today's flights together (Flight Data + Load Control) as Microsoft Excel (.xlsx)"
                 >
                   <Download className="w-4 h-4" />
-                  <span>DOWNLOAD EXCEL (.XLSX) ({allStationTodaySavedFlights.length})</span>
+                  <span>
+                    DOWNLOAD EXCEL (.XLSX) (
+                    {isLcView && ['SIN', 'PEN', 'JHB'].includes(currentStationUpper)
+                      ? todayStationSavedFlights.length
+                      : allStationTodaySavedFlights.length}
+                    )
+                  </span>
                 </button>
 
                 <button

@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { UserInfo, FlightFormData } from '../types';
+import { UserInfo, FlightFormData, TransitInfoItem } from '../types';
 import {
   findRouteByFlightNo,
   ROUTE_MAP as AVIATION_ROUTE_MAP,
@@ -32,6 +32,8 @@ import {
   Send,
   Layers,
   CheckCircle,
+  Plus,
+  Trash2,
 } from 'lucide-react';
 
 export const STATION_OPTIONS = [
@@ -47,6 +49,26 @@ export const STATION_OPTIONS = [
   { code: 'JHB', name: 'JHB - JOHOR BAHRU' },
   { code: 'SIN', name: 'SIN - SINGAPORE' },
 ];
+
+const INTL_OUTSTATIONS = ['SIN', 'PEN', 'JHB'];
+
+function getIntlCurrency(stn?: string): string {
+  const code = extractStationCode(stn);
+  if (code === 'SIN') return 'SGD';
+  if (code === 'PEN' || code === 'JHB') return 'MYR';
+  return '';
+}
+
+function createEmptyTransitItem(): TransitInfoItem {
+  return {
+    pnr: '',
+    paxQty: '',
+    routeDest: '',
+    seatNo: '',
+    bagQty: '',
+    weight: '',
+  };
+}
 
 export function extractStationCode(stn?: string): string {
   if (!stn) return 'DAC';
@@ -299,6 +321,7 @@ export interface LdmFormData {
   airborne: string;
   departureStatus: string;
   fuelUplift: string;
+  ebtCollected: string;
   paxMale: string;
   paxFemale: string;
   paxChild: string;
@@ -355,6 +378,7 @@ export interface LdmFormData {
   tripTime: string;
   underLoad: string;
   remarks: string;
+  transitItems: TransitInfoItem[];
 }
 
 const INITIAL_LDM_DATA: LdmFormData = {
@@ -397,6 +421,7 @@ const INITIAL_LDM_DATA: LdmFormData = {
   airborne: '',
   departureStatus: 'ON TIME',
   fuelUplift: '',
+  ebtCollected: '',
   paxMale: '',
   paxFemale: '',
   paxChild: '',
@@ -453,6 +478,7 @@ const INITIAL_LDM_DATA: LdmFormData = {
   tripTime: '',
   underLoad: '',
   remarks: '',
+  transitItems: [createEmptyTransitItem()],
 };
 
 function calculateEta(chocksOffStr: string, tripTimeStr: string): string {
@@ -628,6 +654,7 @@ export function reconstructLdmFormDataFromStoredReport(r: StoredFlightReport): L
     airborne: ldm.airborne || r.airborne || '',
     departureStatus: ldm.departureStatus || r.departureStatus || 'ON TIME',
     fuelUplift: ldm.fuelUplift || r.fuelUplift || '',
+    ebtCollected: ldm.ebtCollected || (r as any).ebtCollected || (raw as any).ebtCollected || '',
     paxMale: ldm.paxMale || r.paxMale || '',
     paxFemale: ldm.paxFemale || r.paxFemale || '',
     paxChild: ldm.paxChild || r.paxChild || '',
@@ -684,6 +711,26 @@ export function reconstructLdmFormDataFromStoredReport(r: StoredFlightReport): L
     tripTime: ldm.tripTime || '',
     underLoad: ldm.underLoad || '',
     remarks: ldm.remarks || r.remarks || '',
+    transitItems:
+      Array.isArray(ldm.transitItems) && ldm.transitItems.length > 0
+        ? ldm.transitItems.map((item: any) => ({
+            pnr: item?.pnr || '',
+            paxQty: item?.paxQty || '',
+            routeDest: item?.routeDest || '',
+            seatNo: item?.seatNo || '',
+            bagQty: item?.bagQty || '',
+            weight: item?.weight || '',
+          }))
+        : Array.isArray(raw.transitItems) && raw.transitItems.length > 0
+        ? raw.transitItems.map((item: any) => ({
+            pnr: item?.pnr || '',
+            paxQty: item?.paxQty || '',
+            routeDest: item?.routeDest || '',
+            seatNo: item?.seatNo || '',
+            bagQty: item?.bagQty || '',
+            weight: item?.weight || '',
+          }))
+        : [createEmptyTransitItem()],
   };
 }
 
@@ -699,7 +746,9 @@ export function buildDepartureMessage(d: LdmFormData, officerUser: UserInfo): st
   else if (['TCSPR', 'SPR'].includes(cleanRawReg)) finalAcRegDisplay = 'TC-SPR';
   else if (['TCSPH', 'SPH'].includes(cleanRawReg)) finalAcRegDisplay = 'TC-SPH';
 
-  const userStn = (officerUser.stationName || 'CGP').trim().toUpperCase();
+  const userStn = extractStationCode(officerUser.stationName || 'CGP');
+  const isIntlOutstation = INTL_OUTSTATIONS.includes(userStn);
+  const currency = getIntlCurrency(userStn);
 
   const noshowPnrVal = (d.noshowPnr || '').trim().toUpperCase();
   const hasNoshowPnr = Boolean(
@@ -710,6 +759,51 @@ export function buildDepartureMessage(d: LdmFormData, officerUser: UserInfo): st
   if (hasNoshowPnr) remarksLines.push(`COUNTER NOSHOW PNR: ${noshowPnrVal}`);
   const remarksBlock = remarksLines.length > 0 ? remarksLines.join('\n') : 'NIL';
 
+  const arrFltClean = (d.arrFlightNo || '').trim().toUpperCase();
+  const arrFltDisplay = arrFltClean
+    ? arrFltClean.startsWith('BS-')
+      ? arrFltClean
+      : `BS-${arrFltClean}`
+    : 'N/A';
+
+  const arrivalSummaryBlock = isIntlOutstation
+    ? `\nFLIGHT ARRIVAL SUMMARY\n--------------------------------------\nFLIGHT NO: ${arrFltDisplay} (${d.arrRoute || 'N/A'})\nSTA: ${d.sta ? d.sta + ' UTC' : 'N/A'}\nCHOCKS ON: ${d.chocksOn ? d.chocksOn + ' UTC' : 'N/A'}\nDOOR OPEN: ${d.doorOpen ? d.doorOpen + ' UTC' : 'N/A'}\nARRIVAL STATUS: ${d.arrivalStatus || 'N/A'}\n`
+    : '';
+
+  const ebtLine = isIntlOutstation
+    ? `\nEBT COLLECTED: ${(d.ebtCollected || '').trim() || '0'} ${currency}`
+    : '';
+
+  const filledTransit = (Array.isArray(d.transitItems) ? d.transitItems : []).filter(
+    (item) =>
+      item &&
+      (item.pnr.trim() ||
+        item.paxQty.trim() ||
+        item.routeDest.trim() ||
+        item.seatNo.trim() ||
+        item.bagQty.trim() ||
+        item.weight.trim())
+  );
+  const transitBlock = isIntlOutstation
+    ? `\n\nTRANSIT INFO:\n--------------------------------------\n${
+        filledTransit.length > 0
+          ? filledTransit
+              .map((item, idx) => {
+                const dest = item.routeDest.trim().toUpperCase().replace(/^DAC-/i, '');
+                const routeVal = dest ? `DAC-${dest}` : 'DAC-';
+                return `${idx + 1}. PNR: ${item.pnr.trim().toUpperCase() || 'N/A'} | PAX QTY: ${
+                  item.paxQty.trim() || '0'
+                } | ROUTE: ${routeVal} | SEAT NO: ${
+                  item.seatNo.trim().toUpperCase() || 'N/A'
+                } | BAG QTY: ${item.bagQty.trim() || '0'} | WEIGHT: ${
+                  item.weight.trim() || '0'
+                } KG`;
+              })
+              .join('\n')
+          : 'NIL'
+      }`
+    : '';
+
   return `FLIGHT DEPARTURE MESSAGE
 --------------------------------------
 DATE: ${d.date}
@@ -718,7 +812,7 @@ A/C REG: ${finalAcRegDisplay}
 A/C TYPE: ${d.acType}
 CAPTAIN: ${d.captain}
 CONFIGURE: ${d.configure}
-
+${arrivalSummaryBlock}
 FLIGHT OPERATIONS SUMMARY
 --------------------------------------
 STD: ${d.std ? d.std + ' UTC' : 'N/A'}
@@ -729,7 +823,7 @@ DEPARTURE STATUS: ${d.departureStatus}
 BOARDING GATE: ${d.boardingGate || 'N/A'}
 DOC IN: ${d.docIn && d.docIn !== 'N/A' ? d.docIn + ' UTC' : 'N/A'}
 DOC OUT: ${d.docOut && d.docOut !== 'N/A' ? d.docOut + ' UTC' : 'N/A'}
-FUEL UPLIFT: ${d.fuelUplift || '0'} KG
+FUEL UPLIFT: ${d.fuelUplift || '0'} KG${ebtLine}
 
 LOAD SUMMARY
 --------------------------------------
@@ -760,7 +854,7 @@ WCHC: ${d.wchcFig || '0'} (${d.wchcSeat || 'N/A'})
 DUTY PERSONNEL:
 --------------------------------------
 LOADING STUFF / G7: ${d.loadingStuff || 'N/A'}
-LOAD CONTROLLER: ${d.loadController || 'N/A'}
+LOAD CONTROLLER: ${d.loadController || 'N/A'}${transitBlock}
 
 REMARKS:
 --------------------------------------
@@ -798,6 +892,8 @@ export const LoadControlModule: React.FC<Props> = ({
   const activeOfficerUser = reportOfficerUser || userInfo;
   const activeStation = extractStationCode(activeOfficerUser.stationName || userInfo.stationName);
   const isOutstation = activeStation !== 'DAC';
+  const isIntlOutstation = INTL_OUTSTATIONS.includes(activeStation);
+  const intlCurrency = getIntlCurrency(activeStation);
 
   // Load saved flight data for editing or viewing when editReport prop is provided
   useEffect(() => {
@@ -1025,6 +1121,15 @@ export const LoadControlModule: React.FC<Props> = ({
   // Handle Arrival Flight No change -> auto calculate route options and default
   const handleArrFlightNoChange = (val: string) => {
     const cleanNum = val.replace(/\D/g, '');
+    if (isIntlOutstation) {
+      const directRoute = findRouteByFlightNo(cleanNum);
+      setFormData((prev) => ({
+        ...prev,
+        arrFlightNo: cleanNum,
+        arrRoute: directRoute || (cleanNum.length >= 3 ? `DAC-${activeStation}` : ''),
+      }));
+      return;
+    }
     const options = getArrivalRouteOptions(cleanNum, activeStation);
     setFormData((prev) => {
       const defaultRoute =
@@ -1037,6 +1142,50 @@ export const LoadControlModule: React.FC<Props> = ({
         ...prev,
         arrFlightNo: cleanNum,
         arrRoute: defaultRoute,
+      };
+    });
+  };
+
+  // Transit info row helpers (SIN / PEN / JHB)
+  const handleAddTransitRow = () => {
+    setFormData((prev) => ({
+      ...prev,
+      transitItems: [...(prev.transitItems || []), createEmptyTransitItem()],
+    }));
+  };
+
+  const handleRemoveTransitRow = (index: number) => {
+    setFormData((prev) => {
+      const next = (prev.transitItems || []).filter((_, i) => i !== index);
+      return {
+        ...prev,
+        transitItems: next.length > 0 ? next : [createEmptyTransitItem()],
+      };
+    });
+  };
+
+  const handleTransitFieldChange = (
+    index: number,
+    field: keyof TransitInfoItem,
+    value: string
+  ) => {
+    setFormData((prev) => {
+      const next = [...(prev.transitItems || [createEmptyTransitItem()])];
+      const cleanedValue =
+        field === 'paxQty' || field === 'bagQty'
+          ? value.replace(/\D/g, '')
+          : field === 'weight'
+          ? value.replace(/[^\d.]/g, '')
+          : field === 'routeDest'
+          ? value.toUpperCase().replace(/^DAC-/i, '')
+          : value.toUpperCase();
+      next[index] = {
+        ...next[index],
+        [field]: cleanedValue,
+      };
+      return {
+        ...prev,
+        transitItems: next,
       };
     });
   };
@@ -1505,6 +1654,8 @@ export const LoadControlModule: React.FC<Props> = ({
       departureStatus: formData.departureStatus,
       flightLoad: `${formData.paxTotal || '0'} PAX / ${formData.totalWeight || '0'} KG`,
       fuelUplift: formData.fuelUplift,
+      ebtCollected: formData.ebtCollected,
+      ebtCurrency: intlCurrency,
       paxMale: formData.paxMale,
       paxFemale: formData.paxFemale,
       paxChild: formData.paxChild,
@@ -1542,6 +1693,7 @@ export const LoadControlModule: React.FC<Props> = ({
       rampOfficer: formData.loadingStuff,
       loadController: formData.loadController,
       paxHandling: formData.paxHandling,
+      transitItems: formData.transitItems,
       remarks: formData.remarks,
       dist: {
         b1: formData.distB1,
@@ -1606,6 +1758,7 @@ export const LoadControlModule: React.FC<Props> = ({
     setFormData({
       ...INITIAL_LDM_DATA,
       date: new Date().toISOString().split('T')[0],
+      transitItems: [createEmptyTransitItem()],
     });
     setEditingReportInfo(null);
     setReportOfficerUser(null);
@@ -1668,6 +1821,8 @@ export const LoadControlModule: React.FC<Props> = ({
     departureStatus: formData.departureStatus,
     flightLoad: formData.paxTotal || '0',
     fuelUplift: formData.fuelUplift,
+    ebtCollected: formData.ebtCollected,
+    ebtCurrency: intlCurrency,
     paxMale: formData.paxMale,
     paxFemale: formData.paxFemale,
     paxChild: formData.paxChild,
@@ -1705,6 +1860,7 @@ export const LoadControlModule: React.FC<Props> = ({
     rampOfficer: formData.loadingStuff,
     loadController: formData.loadController,
     paxHandling: formData.paxHandling,
+    transitItems: formData.transitItems,
     remarks: formData.remarks,
     dist: {
       b1: formData.distB1,
@@ -2311,50 +2467,68 @@ export const LoadControlModule: React.FC<Props> = ({
                     </div>
                   </div>
 
-                  {/* ROUTE (DROPDOWN 2 OPTIONS E.G. DAC-SPD & SPD-DXB OR DXB-SPD & SPD-DAC) */}
+                  {/* ROUTE (SINGLE AUTO ROUTE FOR SIN/PEN/JHB; 2 OPTIONS FOR DOMESTIC OUTSTATIONS) */}
                   <div className="flex flex-col">
                     <label className="text-xs font-bold text-teal-300 mb-1 tracking-wider uppercase flex items-center justify-between">
                       <span>ROUTE</span>
-                      <span className="text-[10px] text-teal-400 font-mono font-normal">2 OPTIONS</span>
-                    </label>
-                    <div className="flex flex-col gap-1.5">
-                      <select
-                        value={formData.arrRoute}
-                        onChange={(e) => setFormData({ ...formData, arrRoute: e.target.value })}
-                        className="w-full p-2 rounded bg-[#04161a] border border-teal-800 text-teal-200 font-bold text-sm focus:outline-none focus:border-teal-400 font-mono cursor-pointer"
-                      >
-                        <option value="">SELECT ROUTE</option>
-                        {arrivalRouteOptions.map((opt, idx) => (
-                          <option key={opt} value={opt} className="bg-slate-900 text-white font-bold">
-                            {idx + 1}. {opt}
-                          </option>
-                        ))}
-                        {formData.arrRoute && !arrivalRouteOptions.includes(formData.arrRoute) && (
-                          <option value={formData.arrRoute} className="bg-slate-900 text-white font-bold">
-                            {formData.arrRoute}
-                          </option>
-                        )}
-                      </select>
-
-                      {arrivalRouteOptions.length > 0 && (
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          {arrivalRouteOptions.map((opt, idx) => (
-                            <button
-                              key={opt}
-                              type="button"
-                              onClick={() => setFormData((prev) => ({ ...prev, arrRoute: opt }))}
-                              className={`px-2.5 py-0.5 rounded text-[11px] font-mono font-bold cursor-pointer transition-all border ${
-                                formData.arrRoute === opt
-                                  ? 'bg-teal-500 text-slate-950 border-teal-300 shadow-[0_0_10px_rgba(20,184,166,0.6)]'
-                                  : 'bg-teal-950/80 text-teal-300 border-teal-700/70 hover:bg-teal-900 hover:text-white'
-                              }`}
-                            >
-                              {idx + 1}. {opt}
-                            </button>
-                          ))}
-                        </div>
+                      {isIntlOutstation ? (
+                        <span className="text-[10px] text-teal-400 font-mono font-bold uppercase bg-teal-950/60 px-1.5 py-0.5 rounded border border-teal-500/40">
+                          AUTO
+                        </span>
+                      ) : (
+                        <span className="text-[10px] text-teal-400 font-mono font-normal">2 OPTIONS</span>
                       )}
-                    </div>
+                    </label>
+                    {isIntlOutstation ? (
+                      <input
+                        type="text"
+                        value={formData.arrRoute}
+                        onChange={(e) =>
+                          setFormData({ ...formData, arrRoute: e.target.value.toUpperCase() })
+                        }
+                        placeholder={`e.g. DAC-${activeStation}`}
+                        className="p-2 rounded bg-[#04161a] border border-teal-800 text-teal-200 font-bold text-sm focus:outline-none focus:border-teal-400 font-mono uppercase"
+                      />
+                    ) : (
+                      <div className="flex flex-col gap-1.5">
+                        <select
+                          value={formData.arrRoute}
+                          onChange={(e) => setFormData({ ...formData, arrRoute: e.target.value })}
+                          className="w-full p-2 rounded bg-[#04161a] border border-teal-800 text-teal-200 font-bold text-sm focus:outline-none focus:border-teal-400 font-mono cursor-pointer"
+                        >
+                          <option value="">SELECT ROUTE</option>
+                          {arrivalRouteOptions.map((opt, idx) => (
+                            <option key={opt} value={opt} className="bg-slate-900 text-white font-bold">
+                              {idx + 1}. {opt}
+                            </option>
+                          ))}
+                          {formData.arrRoute && !arrivalRouteOptions.includes(formData.arrRoute) && (
+                            <option value={formData.arrRoute} className="bg-slate-900 text-white font-bold">
+                              {formData.arrRoute}
+                            </option>
+                          )}
+                        </select>
+
+                        {arrivalRouteOptions.length > 0 && (
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            {arrivalRouteOptions.map((opt, idx) => (
+                              <button
+                                key={opt}
+                                type="button"
+                                onClick={() => setFormData((prev) => ({ ...prev, arrRoute: opt }))}
+                                className={`px-2.5 py-0.5 rounded text-[11px] font-mono font-bold cursor-pointer transition-all border ${
+                                  formData.arrRoute === opt
+                                    ? 'bg-teal-500 text-slate-950 border-teal-300 shadow-[0_0_10px_rgba(20,184,166,0.6)]'
+                                    : 'bg-teal-950/80 text-teal-300 border-teal-700/70 hover:bg-teal-900 hover:text-white'
+                                }`}
+                              >
+                                {idx + 1}. {opt}
+                              </button>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    )}
                   </div>
 
                   {/* STA (UTC) */}
@@ -2737,6 +2911,36 @@ export const LoadControlModule: React.FC<Props> = ({
                     className="p-2 rounded bg-[#060d1a]/90 border border-cyan-900/80 text-[#00f0ff] font-mono text-sm focus:outline-none focus:border-cyan-400"
                   />
                 </div>
+
+                {/* EBT COLLECTED (Only for International Outstations: SIN -> SGD, PEN/JHB -> MYR) */}
+                {isIntlOutstation && (
+                  <div className="flex flex-col">
+                    <label className="text-xs font-bold text-amber-300 mb-1 tracking-wider uppercase flex items-center justify-between">
+                      <span>EBT COLLECTED</span>
+                      <span className="text-[10px] text-amber-300 font-mono font-bold bg-amber-950/60 border border-amber-500/40 px-1.5 py-0.5 rounded">
+                        {intlCurrency}
+                      </span>
+                    </label>
+                    <div className="flex items-center">
+                      <span className="px-2.5 py-2 bg-[#1e1a0a] border border-r-0 border-amber-700/70 rounded-l text-amber-300 font-bold text-xs font-mono">
+                        {intlCurrency}
+                      </span>
+                      <input
+                        type="text"
+                        inputMode="decimal"
+                        placeholder={`AMOUNT IN ${intlCurrency}`}
+                        value={formData.ebtCollected}
+                        onChange={(e) =>
+                          setFormData({
+                            ...formData,
+                            ebtCollected: e.target.value.replace(/[^\d.]/g, ''),
+                          })
+                        }
+                        className="w-full p-2 rounded-r bg-[#060d1a]/90 border border-amber-700/70 text-amber-200 font-mono font-bold text-sm focus:outline-none focus:border-amber-400"
+                      />
+                    </div>
+                  </div>
+                )}
 
                 {/* TRIP TIME (Only for Outstations, removed for DAC station) */}
                 {isOutstation && (
@@ -3437,6 +3641,159 @@ export const LoadControlModule: React.FC<Props> = ({
                 </div>
               </div>
             </div>
+
+            {/* ================= PART 4: TRANSIT INFO (INTERNATIONAL OUTSTATIONS: SIN / PEN / JHB) ================= */}
+            {isIntlOutstation && (
+              <div className="bg-[#0d1629]/90 border-2 border-indigo-500/50 shadow-[0_0_25px_rgba(99,102,241,0.15)] rounded-2xl p-5 md:p-6 backdrop-blur-md">
+                <div className="flex flex-wrap items-center justify-between gap-2 pb-3 mb-4 border-b border-indigo-500/40">
+                  <div className="flex items-center gap-2 text-indigo-300 font-black text-sm md:text-base tracking-wider uppercase">
+                    <Plane className="w-4 h-4 text-indigo-400" />
+                    <span>TRANSIT INFO</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span className="text-[11px] font-mono text-indigo-200/80 bg-indigo-950/60 border border-indigo-500/40 px-2.5 py-0.5 rounded-full">
+                      PART 4 &bull; TRANSIT INFO
+                    </span>
+                    <button
+                      type="button"
+                      onClick={handleAddTransitRow}
+                      className="inline-flex items-center gap-1 px-3 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-black text-xs tracking-wider uppercase cursor-pointer transition-all shadow-md"
+                      title="Add another transit row"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                      <span>ADD</span>
+                    </button>
+                  </div>
+                </div>
+
+                <div className="flex flex-col gap-3">
+                  {(formData.transitItems || [createEmptyTransitItem()]).map((item, idx) => (
+                    <div
+                      key={idx}
+                      className="bg-[#060d1a]/80 border border-indigo-800/70 rounded-xl p-3.5 md:p-4"
+                    >
+                      <div className="flex items-center justify-between mb-3">
+                        <span className="text-[11px] font-mono font-black text-indigo-300 bg-indigo-950/80 border border-indigo-500/40 px-2 py-0.5 rounded">
+                          SERIAL #{idx + 1}
+                        </span>
+                        {(formData.transitItems || []).length > 1 && (
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveTransitRow(idx)}
+                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-rose-950/70 hover:bg-rose-900 border border-rose-700/60 text-rose-300 text-[10px] font-mono font-bold uppercase cursor-pointer transition-all"
+                          >
+                            <Trash2 className="w-3 h-3" />
+                            <span>REMOVE</span>
+                          </button>
+                        )}
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
+                        {/* PNR */}
+                        <div className="flex flex-col">
+                          <label className="text-[11px] font-bold text-indigo-300 mb-1 tracking-wider uppercase">
+                            PNR
+                          </label>
+                          <input
+                            type="text"
+                            placeholder="E.G. ABC123, DEF456"
+                            value={item.pnr}
+                            onChange={(e) => handleTransitFieldChange(idx, 'pnr', e.target.value)}
+                            className="p-2 rounded bg-[#040914] border border-indigo-800 text-indigo-100 font-mono font-bold text-xs focus:outline-none focus:border-indigo-400 uppercase"
+                          />
+                        </div>
+
+                        {/* PAX QTY */}
+                        <div className="flex flex-col">
+                          <label className="text-[11px] font-bold text-indigo-300 mb-1 tracking-wider uppercase">
+                            PAX QTY
+                          </label>
+                          <input
+                            type="text"
+                            inputMode="numeric"
+                            placeholder="0"
+                            value={item.paxQty}
+                            onChange={(e) => handleTransitFieldChange(idx, 'paxQty', e.target.value)}
+                            className="p-2 rounded bg-[#040914] border border-indigo-800 text-indigo-100 font-mono font-bold text-xs focus:outline-none focus:border-indigo-400"
+                          />
+                        </div>
+
+                        {/* ROUTE (DAC FIXED + MANUAL DESTINATION) */}
+                        <div className="flex flex-col">
+                          <label className="text-[11px] font-bold text-indigo-300 mb-1 tracking-wider uppercase">
+                            ROUTE
+                          </label>
+                          <div className="flex items-center">
+                            <span className="px-2 py-2 bg-indigo-950/90 border border-r-0 border-indigo-800 rounded-l text-indigo-300 font-mono font-bold text-xs">
+                              DAC-
+                            </span>
+                            <input
+                              type="text"
+                              placeholder="KUL"
+                              value={item.routeDest}
+                              onChange={(e) =>
+                                handleTransitFieldChange(idx, 'routeDest', e.target.value)
+                              }
+                              className="w-full p-2 rounded-r bg-[#040914] border border-indigo-800 text-indigo-100 font-mono font-bold text-xs focus:outline-none focus:border-indigo-400 uppercase"
+                            />
+                          </div>
+                        </div>
+
+                        {/* SEAT NO */}
+                        <div className="flex flex-col">
+                          <label className="text-[11px] font-bold text-indigo-300 mb-1 tracking-wider uppercase">
+                            SEAT NO
+                          </label>
+                          <input
+                            type="text"
+                            placeholder="E.G. 12A, 12B"
+                            value={item.seatNo}
+                            onChange={(e) =>
+                              handleTransitFieldChange(idx, 'seatNo', e.target.value)
+                            }
+                            className="p-2 rounded bg-[#040914] border border-indigo-800 text-indigo-100 font-mono font-bold text-xs focus:outline-none focus:border-indigo-400 uppercase"
+                          />
+                        </div>
+
+                        {/* BAG QTY */}
+                        <div className="flex flex-col">
+                          <label className="text-[11px] font-bold text-indigo-300 mb-1 tracking-wider uppercase">
+                            BAG QTY
+                          </label>
+                          <input
+                            type="text"
+                            inputMode="numeric"
+                            placeholder="0"
+                            value={item.bagQty}
+                            onChange={(e) =>
+                              handleTransitFieldChange(idx, 'bagQty', e.target.value)
+                            }
+                            className="p-2 rounded bg-[#040914] border border-indigo-800 text-indigo-100 font-mono font-bold text-xs focus:outline-none focus:border-indigo-400"
+                          />
+                        </div>
+
+                        {/* WEIGHT (KG) */}
+                        <div className="flex flex-col">
+                          <label className="text-[11px] font-bold text-indigo-300 mb-1 tracking-wider uppercase">
+                            WEIGHT (KG)
+                          </label>
+                          <input
+                            type="text"
+                            inputMode="decimal"
+                            placeholder="KG"
+                            value={item.weight}
+                            onChange={(e) =>
+                              handleTransitFieldChange(idx, 'weight', e.target.value)
+                            }
+                            className="p-2 rounded bg-[#040914] border border-indigo-800 text-indigo-100 font-mono font-bold text-xs focus:outline-none focus:border-indigo-400"
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
 
             {/* Bottom Actions */}
             <div className="w-full flex flex-col sm:flex-row justify-between items-center pt-2 gap-4">

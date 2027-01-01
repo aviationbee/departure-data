@@ -710,3 +710,247 @@ export const exportActivityLogsXlsx = (
   XLSX.utils.book_append_sheet(wb, ws, 'Activity Logs');
   downloadWorkbookAsXlsx(wb, filename);
 };
+
+/**
+ * 4. INTERNATIONAL OUTSTATION (SIN / PEN / JHB) SAVED LDM EXCEL (.xlsx)
+ * Contains all fields from FLIGHT DEPARTURE MESSAGE including Arrival Summary,
+ * EBT Collected (SGD/MYR), and Transit Info rows.
+ */
+export const exportIntlOutstationLdmXlsx = (
+  reports: StoredFlightReport[],
+  stationCode: string
+): string => {
+  const stn = (stationCode || '').trim().toUpperCase();
+  const currency = stn === 'SIN' ? 'SGD' : stn === 'PEN' || stn === 'JHB' ? 'MYR' : '';
+  const ebtHeader = currency ? `EBT COLLECTED (${currency})` : 'EBT COLLECTED';
+
+  const headers = [
+    'DATE',
+    'STATION',
+    'FLIGHT NO',
+    'ROUTE',
+    'A/C REG',
+    'A/C TYPE',
+    'CAPTAIN',
+    'CONFIGURE',
+    'ARR FLIGHT NO',
+    'ARR ROUTE',
+    'STA (UTC)',
+    'CHOCKS ON (UTC)',
+    'DOOR OPEN (UTC)',
+    'ARRIVAL STATUS',
+    'STD (UTC)',
+    'DOOR CLOSED (UTC)',
+    'CHOCKS OFF (UTC)',
+    'AIRBORNE (UTC)',
+    'DEPARTURE STATUS',
+    'BOARDING GATE',
+    'DOC IN (UTC)',
+    'DOC OUT (UTC)',
+    'FUEL UPLIFT (KG)',
+    ebtHeader,
+    'PASSENGERS',
+    'BAGGAGE',
+    'CREW BAG',
+    'CARGO',
+    'MAIL',
+    'UNDER LOAD',
+    'COUNTER NOSHOW',
+    'GATE NO SHOW',
+    'SELF OFFLOAD',
+    'REFUSED',
+    'IMMIGRATION OFF',
+    'IMMIGRATION NOT FACE',
+    'CUSTOM OFF',
+    'MAAS',
+    'UM PAX',
+    'WCHR',
+    'WCHC',
+    'LOADING STUFF / G7',
+    'LOAD CONTROLLER',
+    'TRANSIT INFO',
+    'REMARKS',
+    'PREPARED BY',
+    'USBA ID',
+    'SAVED AT',
+  ];
+
+  const wb = XLSX.utils.book_new();
+  const ws: XLSX.WorkSheet = {};
+
+  headers.forEach((h, colIdx) => {
+    const cellRef = XLSX.utils.encode_cell({ r: 0, c: colIdx });
+    ws[cellRef] = {
+      v: h,
+      t: 's',
+      s: {
+        font: { name: 'Calibri', sz: 11, bold: true, color: { rgb: 'FFFFFF' } },
+        fill: { fgColor: { rgb: '0E7490' } },
+        alignment: { horizontal: 'center', vertical: 'center', wrapText: true },
+        border: thinBorder,
+      },
+    };
+  });
+
+  const formatUtc = (val?: string): string => {
+    if (!val || val === 'N/A') return 'N/A';
+    const trimmed = val.trim();
+    return trimmed ? `${trimmed} UTC` : 'N/A';
+  };
+
+  reports.forEach((r, rowIdx) => {
+    const rIdx = 1 + rowIdx;
+    const raw = (r.rawFormData as any) || {};
+    const ldm = (raw.ldmRawData as any) || raw;
+
+    const arrFltRaw = (ldm.arrFlightNo || r.arrFlightNo || raw.arrFlightNo || '').trim().toUpperCase();
+    const arrFltDisplay = arrFltRaw
+      ? arrFltRaw.startsWith('BS-')
+        ? arrFltRaw
+        : `BS-${arrFltRaw}`
+      : 'N/A';
+
+    const noshowPnrVal = String(ldm.noshowPnr || r.noshowPnr || '').trim().toUpperCase();
+    const hasNoshowPnr = Boolean(
+      noshowPnrVal && noshowPnrVal !== 'NIL' && noshowPnrVal !== 'N/A' && !/^0+$/.test(noshowPnrVal)
+    );
+    const remarksParts: string[] = [];
+    const baseRemark = String(ldm.remarks || r.remarks || raw.remarks || '').trim().toUpperCase();
+    if (baseRemark) remarksParts.push(baseRemark);
+    if (hasNoshowPnr) remarksParts.push(`COUNTER NOSHOW PNR: ${noshowPnrVal}`);
+    const remarksText = remarksParts.length > 0 ? remarksParts.join('\n') : 'NIL';
+
+    const ebtRaw = String(ldm.ebtCollected ?? raw.ebtCollected ?? '').trim();
+    const ebtDisplay = ebtRaw ? `${ebtRaw}${currency ? ` ${currency}` : ''}` : `0${currency ? ` ${currency}` : ''}`;
+
+    const transitList: any[] = Array.isArray(ldm.transitItems)
+      ? ldm.transitItems
+      : Array.isArray(raw.transitItems)
+      ? raw.transitItems
+      : [];
+    const filledTransit = transitList.filter(
+      (item) =>
+        item &&
+        (String(item.pnr || '').trim() ||
+          String(item.paxQty || '').trim() ||
+          String(item.routeDest || '').trim() ||
+          String(item.seatNo || '').trim() ||
+          String(item.bagQty || '').trim() ||
+          String(item.weight || '').trim())
+    );
+    const transitText =
+      filledTransit.length > 0
+        ? filledTransit
+            .map((item, idx) => {
+              const dest = String(item.routeDest || '').trim().toUpperCase();
+              const routeVal = dest ? `DAC-${dest.replace(/^DAC-/i, '')}` : 'DAC-';
+              return `${idx + 1}. PNR: ${String(item.pnr || 'N/A').trim().toUpperCase() || 'N/A'} | PAX QTY: ${
+                String(item.paxQty || '0').trim() || '0'
+              } | ROUTE: ${routeVal} | SEAT NO: ${
+                String(item.seatNo || 'N/A').trim().toUpperCase() || 'N/A'
+              } | BAG QTY: ${String(item.bagQty || '0').trim() || '0'} | WEIGHT: ${
+                String(item.weight || '0').trim() || '0'
+              } KG`;
+            })
+            .join('\n')
+        : 'NIL';
+
+    const bagWt = ldm.baggageWeight || r.baggageWeight || raw.baggageWeight || '0';
+    const bagPcs = ldm.baggagePcs || r.baggagePcs || raw.baggagePcs || '0';
+    const bagCom = ldm.baggageComNo || raw.baggageComNo || 'N/A';
+
+    const crewPcs = ldm.crewBagPcs || raw.crewBagPcs || '0';
+    const crewCom = ldm.crewBagComNo || raw.crewBagComNo || 'N/A';
+
+    const cgoWt = ldm.cargoWeight || r.cargoWeight || raw.cargoWeight || '0';
+    const cgoPcs = ldm.cargoPcs || r.cargoPcs || raw.cargoPcs || '0';
+    const cgoCom = ldm.cargoComNo || raw.cargoComNo || 'N/A';
+
+    const rowData: string[] = [
+      ldm.date || r.date || '',
+      r.station || stn,
+      r.flightNo || (ldm.flightNoSuffix ? `BS-${ldm.flightNoSuffix}` : ''),
+      ldm.route || r.route || '',
+      r.acReg || ldm.acRegSuffix || '',
+      ldm.acType || r.acType || '',
+      ldm.captain || r.captain || '',
+      String(ldm.configure || r.configure || '').trim(),
+      arrFltDisplay,
+      ldm.arrRoute || r.arrRoute || raw.arrRoute || 'N/A',
+      formatUtc(ldm.sta || r.sta || raw.sta),
+      formatUtc(ldm.chocksOn || r.chocksOn || raw.chocksOn),
+      formatUtc(ldm.doorOpen || r.doorOpen || raw.doorOpen),
+      ldm.arrivalStatus || r.arrivalStatus || raw.arrivalStatus || 'N/A',
+      formatUtc(ldm.std || r.std || raw.std),
+      formatUtc(ldm.doorClosed || r.doorClosed || raw.doorClosed),
+      formatUtc(ldm.chocksOff || r.chocksOff || raw.chocksOff),
+      formatUtc(ldm.airborne || r.airborne || raw.airborne),
+      ldm.departureStatus || r.departureStatus || raw.departureStatus || 'N/A',
+      ldm.boardingGate || raw.boardingGate || 'N/A',
+      formatUtc(ldm.docIn || raw.docIn),
+      formatUtc(ldm.docOut || raw.docOut),
+      `${ldm.fuelUplift || r.fuelUplift || '0'} KG`,
+      ebtDisplay,
+      'AS PER SYSTEM',
+      `${bagWt} KG / ${bagPcs} PCS / COM NO ${bagCom}`,
+      `${crewPcs} PCS / COM NO ${crewCom}`,
+      `${cgoWt} KG / ${cgoPcs} PCS / COM NO ${cgoCom}`,
+      String(ldm.mail || r.mail || '0'),
+      ldm.underLoad || ldm.paxHandling || r.paxHandling || 'N/A',
+      String(ldm.counterNoshow || r.counterNoshow || '0'),
+      String(ldm.gateNoShow || r.gateNoShow || '0'),
+      String(ldm.selfOffload || r.selfOffload || '0'),
+      String(ldm.refused || (r as any).refused || '0'),
+      String(ldm.immigrationOff || (r as any).immigrationOff || '0'),
+      String(ldm.immigrationNotFace || (r as any).immigrationNotFace || '0'),
+      String(ldm.customOff || (r as any).customOff || '0'),
+      String(ldm.maas || r.maas || '0'),
+      String(ldm.umPax || r.umPax || '0'),
+      `${ldm.wchrFig || r.wchrFig || '0'} (${ldm.wchrSeat || r.wchrSeat || 'N/A'})`,
+      `${ldm.wchcFig || r.wchcFig || '0'} (${ldm.wchcSeat || r.wchcSeat || 'N/A'})`,
+      ldm.loadingStuff || r.rampOfficer || 'N/A',
+      ldm.loadController || r.loadController || 'N/A',
+      transitText,
+      remarksText,
+      (r.preparedBy || '').toUpperCase(),
+      r.usbaId ? (String(r.usbaId).toUpperCase().startsWith('USBA-') ? String(r.usbaId).toUpperCase() : `USBA-${String(r.usbaId).toUpperCase()}`) : '',
+      r.createdAt ? new Date(r.createdAt).toLocaleString() : '',
+    ];
+
+    rowData.forEach((val, colIdx) => {
+      const cellRef = XLSX.utils.encode_cell({ r: rIdx, c: colIdx });
+      ws[cellRef] = {
+        v: val,
+        t: 's',
+        s: {
+          font: { name: 'Calibri', sz: 10 },
+          alignment: {
+            horizontal: colIdx <= 7 ? 'center' : 'left',
+            vertical: 'center',
+            wrapText: colIdx === 43 || colIdx === 44,
+          },
+          border: thinBorder,
+        },
+      };
+    });
+  });
+
+  const totalRowCount = 1 + reports.length;
+  ws['!ref'] = `A1:${XLSX.utils.encode_cell({ r: totalRowCount - 1, c: headers.length - 1 })}`;
+  ws['!cols'] = headers.map((h, i) => {
+    if (i === 43) return { wch: 68 }; // Transit Info
+    if (i === 44) return { wch: 40 }; // Remarks
+    if (i === 25 || i === 27) return { wch: 30 }; // Baggage / Cargo
+    return { wch: Math.max(14, h.length + 3) };
+  });
+  ws['!rows'] = [
+    { hpt: 28 },
+    ...Array(reports.length).fill({ hpt: 28 }),
+  ];
+
+  XLSX.utils.book_append_sheet(wb, ws, 'Saved LDM');
+  const todayIso = new Date().toISOString().split('T')[0];
+  const fileName = `USBA_SAVED_LDM_${stn}_${reports[0]?.date || todayIso}.xlsx`;
+  downloadWorkbookAsXlsx(wb, fileName);
+  return fileName;
+};
